@@ -38,6 +38,8 @@ ENV/
 *.json
 *.log
 *.html
+!index.html
+!resources/index.html
 ffmpeg.exe
 ffprobe.exe
 temp_frames/
