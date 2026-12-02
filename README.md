@@ -1,4 +1,4 @@
-# Boomerang Player v5.1
+# Boomerang Player
 
 <p align="center">
   <img src="resources/app_icon.png" width="120" height="120" alt="Boomerang Player Icon">

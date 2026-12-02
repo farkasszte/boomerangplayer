@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Boomerang Player — Frame-Accurate Video Analysis Player for Windows 11</title>
     <meta name="description"
-        content="Boomerang Player v5.0 is a frame-accurate, zero-drift Windows 11 video player for motion analysis, bidirectional looping, live annotations, HDR tone mapping, and multi-instance sync.">
+        content="Boomerang Player is a frame-accurate, zero-drift Windows 11 video player for motion analysis, bidirectional looping, live annotations, HDR tone mapping, and multi-instance sync.">
     <link rel="icon" type="image/png" href="resources/app_icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,11 +27,8 @@
             --accent: #00f2ff;
             --accent-dim: rgba(0, 242, 255, 0.14);
             --accent-border: rgba(0, 242, 255, 0.35);
-            --marker: #ffbe3b;
-            --danger: #ff5c6c;
             --radius-sm: 6px;
             --radius-md: 12px;
-            --radius-lg: 16px;
             --font-display: 'Sora', 'Segoe UI', system-ui, sans-serif;
             --font-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
             --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
@@ -65,8 +62,7 @@
         }
 
         a:focus-visible,
-        button:focus-visible,
-        input:focus-visible {
+        button:focus-visible {
             outline: 2px solid var(--accent);
             outline-offset: 2px;
         }
@@ -76,13 +72,13 @@
             position: sticky;
             top: 0;
             z-index: 50;
-            background-color: rgba(20, 21, 24, 0.86);
+            background-color: rgba(20, 21, 24, 0.88);
             backdrop-filter: blur(14px);
             border-bottom: 1px solid var(--border-subtle);
         }
 
         .container {
-            max-width: 1200px;
+            max-width: 1120px;
             margin: 0 auto;
             padding: 0 24px;
         }
@@ -113,17 +109,6 @@
             border-radius: 6px;
         }
 
-        .version-pill {
-            font-family: var(--font-mono);
-            font-size: 0.75rem;
-            font-weight: 500;
-            color: var(--accent);
-            background-color: var(--accent-dim);
-            border: 1px solid var(--accent-border);
-            padding: 2px 8px;
-            border-radius: 999px;
-        }
-
         .nav-links {
             display: flex;
             align-items: center;
@@ -140,12 +125,6 @@
 
         .nav-links a:hover {
             color: var(--text-primary);
-        }
-
-        .topbar-actions {
-            display: flex;
-            align-items: center;
-            gap: 12px;
         }
 
         .lang-toggle {
@@ -185,7 +164,7 @@
             align-items: center;
             justify-content: center;
             gap: 8px;
-            padding: 12px 22px;
+            padding: 12px 24px;
             border-radius: var(--radius-sm);
             font-family: var(--font-sans);
             font-size: 0.95rem;
@@ -194,11 +173,6 @@
             border: 1px solid transparent;
             cursor: pointer;
             transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
-        }
-
-        .btn-sm {
-            padding: 8px 14px;
-            font-size: 0.85rem;
         }
 
         .btn-primary {
@@ -224,23 +198,21 @@
 
         /* ===== HERO ===== */
         .hero {
-            padding: 64px 0 72px;
+            padding: 64px 0 80px;
             border-bottom: 1px solid var(--border-subtle);
-            background-image: radial-gradient(circle at 75% 20%, rgba(0, 242, 255, 0.08), transparent 48%);
+            background-image: radial-gradient(circle at 50% 0%, rgba(0, 242, 255, 0.08), transparent 55%);
         }
 
-        .hero-grid {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-            gap: 48px;
-            align-items: center;
+        .hero-header {
+            max-width: 760px;
+            margin-bottom: 44px;
         }
 
         .hero-meta {
             display: inline-flex;
             align-items: center;
             gap: 10px;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
             font-family: var(--font-mono);
             font-size: 0.8rem;
             color: var(--text-secondary);
@@ -255,32 +227,33 @@
 
         h1 {
             font-family: var(--font-display);
-            font-size: clamp(2.35rem, 4.6vw, 3.6rem);
+            font-size: clamp(2.35rem, 4.8vw, 3.6rem);
             font-weight: 700;
             line-height: 1.08;
             letter-spacing: -0.03em;
             color: var(--text-primary);
-            margin-bottom: 20px;
+            margin-bottom: 18px;
         }
 
         .hero-lead {
             font-size: 1.08rem;
             color: var(--text-secondary);
-            max-width: 56ch;
-            margin-bottom: 30px;
+            max-width: 60ch;
+            margin-bottom: 28px;
         }
 
         .hero-cta-row {
             display: flex;
             flex-wrap: wrap;
+            align-items: center;
             gap: 12px;
-            margin-bottom: 28px;
+            margin-bottom: 32px;
         }
 
         .spec-strip {
             display: flex;
             flex-wrap: wrap;
-            gap: 24px;
+            gap: 28px;
             padding-top: 20px;
             border-top: 1px solid var(--border-subtle);
         }
@@ -303,262 +276,19 @@
             color: var(--text-muted);
         }
 
-        /* ===== INTERACTIVE PLAYER WORKBENCH ===== */
-        .workbench {
+        /* ===== REAL SCREENSHOT ===== */
+        .screenshot-frame {
             background-color: var(--bg-surface);
             border: 1px solid var(--border-strong);
             border-radius: var(--radius-md);
             overflow: hidden;
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+            box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6);
         }
 
-        .wb-titlebar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            min-height: 40px;
-            padding: 9px 14px;
-            background-color: #19191b;
-            border-bottom: 1px solid var(--border-subtle);
-            font-size: 0.78rem;
-            color: var(--text-secondary);
-        }
-
-        .wb-title-left {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .wb-title-left img {
-            width: 14px;
-            height: 14px;
-        }
-
-        .wb-title-file {
-            font-family: var(--font-mono);
-            font-size: 0.75rem;
-            color: var(--text-primary);
-        }
-
-        .wb-win-dots {
-            display: flex;
-            gap: 10px;
-            color: var(--text-muted);
-            font-family: var(--font-mono);
-            font-size: 0.75rem;
-        }
-
-        .wb-body {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) 156px;
-            background-color: #0b0c0e;
-        }
-
-        .wb-viewport {
-            position: relative;
-            aspect-ratio: 16 / 10;
-            background-color: #090a0c;
-            overflow: hidden;
-        }
-
-        .wb-viewport svg {
+        .screenshot-frame img {
             display: block;
             width: 100%;
-            height: 100%;
-        }
-
-        .wb-hud-top {
-            position: absolute;
-            top: 10px;
-            left: 12px;
-            right: 12px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            pointer-events: none;
-        }
-
-        .wb-badge {
-            font-family: var(--font-mono);
-            font-size: 0.75rem;
-            padding: 3px 8px;
-            border-radius: 4px;
-            background-color: rgba(20, 21, 24, 0.85);
-            border: 1px solid var(--border-subtle);
-            color: var(--text-primary);
-        }
-
-        .wb-badge.accent {
-            color: var(--accent);
-            border-color: var(--accent-border);
-        }
-
-        .wb-sidebar {
-            background-color: var(--bg-surface);
-            border-left: 1px solid var(--border-subtle);
-            padding: 10px 8px;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .wb-side-title {
-            font-size: 0.75rem;
-            font-weight: 600;
-            color: var(--text-secondary);
-            padding: 0 4px 4px;
-            border-bottom: 1px solid var(--border-subtle);
-        }
-
-        .wb-clip {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 6px;
-            border-radius: 6px;
-            font-size: 0.75rem;
-            color: var(--text-secondary);
-            background: transparent;
-            border: 1px solid transparent;
-            cursor: pointer;
-            text-align: left;
-            width: 100%;
-        }
-
-        .wb-clip:hover {
-            background-color: rgba(255, 255, 255, 0.04);
-            color: var(--text-primary);
-        }
-
-        .wb-clip.active {
-            background-color: var(--accent-dim);
-            border-color: var(--accent-border);
-            color: var(--text-primary);
-        }
-
-        .wb-thumb {
-            width: 28px;
-            height: 20px;
-            border-radius: 3px;
-            flex-shrink: 0;
-            background-color: #2c313a;
-            border: 1px solid var(--border-subtle);
-        }
-
-        .wb-clip-name {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            font-family: var(--font-mono);
-            font-size: 0.75rem;
-        }
-
-        .wb-controls {
-            background-color: var(--bg-surface);
-            border-top: 1px solid var(--border-subtle);
-            padding: 10px 14px 12px;
-        }
-
-        .wb-timeline-row {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 10px;
-        }
-
-        .wb-counter {
-            font-family: var(--font-mono);
-            font-size: 0.75rem;
-            color: var(--accent);
-            white-space: nowrap;
-        }
-
-        .wb-slider-wrap {
-            position: relative;
-            flex: 1;
-            display: flex;
-            align-items: center;
-        }
-
-        .wb-loop-band {
-            position: absolute;
-            left: 24%;
-            width: 52%;
-            height: 4px;
-            background-color: rgba(255, 190, 59, 0.35);
-            border-left: 2px solid var(--marker);
-            border-right: 2px solid var(--marker);
-            pointer-events: none;
-            border-radius: 2px;
-        }
-
-        .wb-slider {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 100%;
-            height: 4px;
-            background: rgba(255, 255, 255, 0.14);
-            border-radius: 2px;
-            cursor: pointer;
-            position: relative;
-            z-index: 2;
-        }
-
-        .wb-slider::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            background: var(--accent);
-            border: 2px solid #141518;
-            cursor: pointer;
-        }
-
-        .wb-slider::-moz-range-thumb {
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            background: var(--accent);
-            border: 2px solid #141518;
-            cursor: pointer;
-        }
-
-        .wb-btn-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .wb-btn-group {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .wb-ctrl-btn {
-            background-color: var(--bg-elevated);
-            color: var(--text-primary);
-            border: 1px solid var(--border-subtle);
-            border-radius: 5px;
-            padding: 5px 10px;
-            font-family: var(--font-mono);
-            font-size: 0.75rem;
-            cursor: pointer;
-            transition: background-color 0.15s ease, border-color 0.15s ease;
-        }
-
-        .wb-ctrl-btn:hover {
-            background-color: #32363e;
-        }
-
-        .wb-ctrl-btn.active {
-            background-color: var(--accent-dim);
-            border-color: var(--accent-border);
-            color: var(--accent);
+            height: auto;
         }
 
         /* ===== SECTIONS ===== */
@@ -568,7 +298,7 @@
 
         .section-header {
             max-width: 66ch;
-            margin-bottom: 48px;
+            margin-bottom: 44px;
         }
 
         .section-tag {
@@ -594,7 +324,7 @@
             font-size: 1.02rem;
         }
 
-        /* ===== CORE PILLARS (4 structured columns/cards) ===== */
+        /* ===== CORE PILLARS ===== */
         .pillars-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -641,7 +371,7 @@
             display: flex;
             flex-direction: column;
             gap: 8px;
-            padding-top: 6px;
+            padding-top: 8px;
             border-top: 1px solid var(--border-subtle);
         }
 
@@ -663,28 +393,20 @@
             background-color: var(--accent);
         }
 
-        /* ===== WORKFLOW & SHORTCUTS SPLIT ===== */
+        /* ===== WORKFLOW USE CASES ===== */
         .surface-band {
             background-color: var(--bg-panel);
             border-top: 1px solid var(--border-subtle);
-            border-bottom: 1px solid var(--border-subtle);
         }
 
-        .split-grid {
+        .usecase-grid {
             display: grid;
-            grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-            gap: 40px;
-            align-items: start;
-        }
-
-        .usecase-list {
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
         }
 
         .usecase-item {
-            padding: 18px 20px;
+            padding: 24px;
             background-color: var(--bg-surface);
             border: 1px solid var(--border-subtle);
             border-radius: var(--radius-md);
@@ -692,127 +414,15 @@
 
         .usecase-item h3 {
             font-family: var(--font-display);
-            font-size: 1.02rem;
+            font-size: 1.05rem;
             font-weight: 600;
-            margin-bottom: 6px;
+            margin-bottom: 8px;
             color: var(--text-primary);
         }
 
         .usecase-item p {
-            font-size: 0.9rem;
+            font-size: 0.92rem;
             color: var(--text-secondary);
-        }
-
-        .spec-panel {
-            background-color: var(--bg-surface);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-md);
-            padding: 24px;
-        }
-
-        .spec-panel h3 {
-            font-family: var(--font-display);
-            font-size: 1.08rem;
-            margin-bottom: 16px;
-        }
-
-        .spec-table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        .spec-table tr {
-            border-bottom: 1px solid var(--border-subtle);
-        }
-
-        .spec-table tr:last-child {
-            border-bottom: none;
-        }
-
-        .spec-table td {
-            padding: 10px 4px;
-            font-size: 0.88rem;
-        }
-
-        .spec-table td:first-child {
-            color: var(--text-secondary);
-        }
-
-        .spec-table td:last-child {
-            text-align: right;
-            font-family: var(--font-mono);
-            font-size: 0.82rem;
-            color: var(--text-primary);
-        }
-
-        kbd {
-            display: inline-block;
-            padding: 2px 7px;
-            font-family: var(--font-mono);
-            font-size: 0.78rem;
-            background-color: var(--bg-elevated);
-            border: 1px solid var(--border-strong);
-            border-radius: 4px;
-            color: var(--accent);
-        }
-
-        /* ===== DOWNLOAD & SOURCE INSTALL ===== */
-        .install-grid {
-            display: grid;
-            grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-            gap: 24px;
-        }
-
-        .install-card {
-            background-color: var(--bg-panel);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-md);
-            padding: 28px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            gap: 20px;
-        }
-
-        .install-card h3 {
-            font-family: var(--font-display);
-            font-size: 1.25rem;
-            margin-bottom: 8px;
-        }
-
-        .install-card p {
-            color: var(--text-secondary);
-            font-size: 0.93rem;
-        }
-
-        .code-shell {
-            background-color: #101114;
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-sm);
-            padding: 14px 16px;
-            font-family: var(--font-mono);
-            font-size: 0.82rem;
-            color: #d6f9ff;
-            overflow-x: auto;
-            line-height: 1.75;
-            position: relative;
-        }
-
-        .code-comment {
-            color: var(--text-muted);
-        }
-
-        .copy-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-
-        .prereq-note {
-            font-size: 0.84rem;
-            color: var(--text-muted);
         }
 
         /* ===== FOOTER ===== */
@@ -846,11 +456,9 @@
         }
 
         /* ===== RESPONSIVE ===== */
-        @media (max-width: 980px) {
-            .hero-grid,
+        @media (max-width: 920px) {
             .pillars-grid,
-            .split-grid,
-            .install-grid {
+            .usecase-grid {
                 grid-template-columns: 1fr;
             }
 
@@ -860,26 +468,6 @@
         }
 
         @media (max-width: 600px) {
-            .wb-body {
-                grid-template-columns: 1fr;
-            }
-
-            .wb-sidebar {
-                border-left: none;
-                border-top: 1px solid var(--border-subtle);
-                flex-direction: row;
-                overflow-x: auto;
-            }
-
-            .wb-side-title {
-                display: none;
-            }
-
-            .wb-clip {
-                width: auto;
-                flex-shrink: 0;
-            }
-
             .hero {
                 padding: 40px 0 56px;
             }
@@ -910,45 +498,38 @@
             <a href="#" class="brand">
                 <img src="resources/app_icon.png" alt="Boomerang Player logo" width="28" height="28">
                 <span>Boomerang Player</span>
-                <span class="version-pill">v5.0</span>
             </a>
 
             <div class="nav-links">
                 <a href="#capabilities" data-i18n="navCapabilities">Capabilities</a>
-                <a href="#workflow" data-i18n="navWorkflow">Workflow</a>
-                <a href="#download" data-i18n="navDownload">Download</a>
+                <a href="#workflow" data-i18n="navWorkflow">Use Cases</a>
             </div>
 
-            <div class="topbar-actions">
-                <div class="lang-toggle" role="group" aria-label="Language switch">
-                    <button type="button" class="lang-btn active" data-lang="en" onclick="switchLanguage('en')">EN</button>
-                    <button type="button" class="lang-btn" data-lang="hu" onclick="switchLanguage('hu')">HU</button>
-                </div>
-                <a href="https://github.com/farkasszte/boomerangplayer/releases" target="_blank" rel="noopener"
-                    class="btn btn-primary btn-sm" data-i18n="navCta">Download v5.0</a>
+            <div class="lang-toggle" role="group" aria-label="Language switch">
+                <button type="button" class="lang-btn active" data-lang="en" onclick="switchLanguage('en')">EN</button>
+                <button type="button" class="lang-btn" data-lang="hu" onclick="switchLanguage('hu')">HU</button>
             </div>
         </div>
     </nav>
 
     <main>
         <section class="hero">
-            <div class="container hero-grid">
-                <div>
+            <div class="container">
+                <div class="hero-header">
                     <div class="hero-meta">
                         <span class="status-dot" aria-hidden="true"></span>
                         <span data-i18n="heroMeta">Windows 11 Desktop &middot; FFmpeg + OpenGL</span>
                     </div>
                     <h1 data-i18n="heroTitle">Frame-accurate motion review without timeline drift.</h1>
                     <p class="hero-lead" data-i18n="heroLead">
-                        Scrub forward and backward frame by frame, loop A/B biomechanics segments, draw live laser
-                        telestrations, and synchronize multiple camera angles over your local network.
+                        Scrub forward and backward frame by frame, loop A/B biomechanics segments, measure angles and
+                        distances directly on the frame, and synchronize multiple camera angles over your local network.
                     </p>
                     <div class="hero-cta-row">
                         <a href="https://github.com/farkasszte/boomerangplayer/releases" target="_blank" rel="noopener"
                             class="btn btn-primary" data-i18n="heroDownloadBtn">Download for Windows</a>
-                        <a href="#download" class="btn btn-secondary" data-i18n="heroBuildBtn">Run from Source</a>
                         <a href="https://github.com/farkasszte/boomerangplayer" target="_blank" rel="noopener"
-                            class="btn btn-secondary">GitHub</a>
+                            class="btn btn-secondary" data-i18n="heroGithubBtn">GitHub Repository</a>
                     </div>
                     <div class="spec-strip">
                         <div class="spec-item">
@@ -966,109 +547,10 @@
                     </div>
                 </div>
 
-                <!-- Interactive Workbench Mockup -->
-                <div class="workbench" aria-label="Interactive Boomerang Player preview">
-                    <div class="wb-titlebar">
-                        <div class="wb-title-left">
-                            <img src="resources/app_icon.png" alt="" width="14" height="14">
-                            <span class="wb-title-file" id="wbWindowTitle">Boomerang Player v5.0 &mdash; sprint_mechanics.mp4</span>
-                        </div>
-                        <div class="wb-win-dots" aria-hidden="true">
-                            <span>&#8212;</span>
-                            <span>&#9633;</span>
-                            <span>&#10005;</span>
-                        </div>
-                    </div>
-
-                    <div class="wb-body">
-                        <div class="wb-viewport">
-                            <div class="wb-hud-top">
-                                <span class="wb-badge accent" id="wbModeBadge">PING-PONG &middot; A/B LOOP</span>
-                                <span class="wb-badge" id="wbDirBadge">DIR: FWD &rarr;</span>
-                            </div>
-                            <svg viewBox="0 0 640 400" role="img" aria-label="Motion analysis viewport with angle overlay">
-                                <defs>
-                                    <pattern id="gridPattern" width="32" height="32" patternUnits="userSpaceOnUse">
-                                        <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(255,255,255,0.04)"
-                                            stroke-width="1" />
-                                    </pattern>
-                                </defs>
-                                <rect width="640" height="400" fill="#0d0f13" />
-                                <rect width="640" height="400" fill="url(#gridPattern)" />
-
-                                <!-- Horizon / floor reference line -->
-                                <line x1="40" y1="322" x2="600" y2="322" stroke="rgba(255,255,255,0.16)"
-                                    stroke-width="1.5" stroke-dasharray="6 6" />
-
-                                <!-- Animated articulated motion pose -->
-                                <g id="motionPose" stroke="#f3f4f6" stroke-width="5" stroke-linecap="round"
-                                    stroke-linejoin="round" fill="none">
-                                    <!-- Torso + head -->
-                                    <circle id="poseHead" cx="315" cy="112" r="16" stroke="#00f2ff" stroke-width="3.5" />
-                                    <line id="poseSpine" x1="312" y1="128" x2="296" y2="210" />
-                                    <!-- Arms -->
-                                    <polyline id="poseArmFront" points="308,144 352,166 376,140" stroke="#a1a7b3" />
-                                    <polyline id="poseArmBack" points="308,144 268,176 248,158" stroke="#6c7380" />
-                                    <!-- Legs -->
-                                    <polyline id="poseLegLead" points="296,210 342,256 364,316" stroke="#00f2ff" />
-                                    <polyline id="poseLegTrail" points="296,210 250,258 220,316" />
-                                </g>
-
-                                <!-- Telestrator angle arc annotation -->
-                                <g id="annotationLayer">
-                                    <line id="guideRay1" x1="342" y1="256" x2="412" y2="256" stroke="#ffbe3b"
-                                        stroke-width="1.5" stroke-dasharray="4 4" />
-                                    <path id="angleArc" d="M 374 256 A 32 32 0 0 1 356 284" fill="none" stroke="#ffbe3b"
-                                        stroke-width="2" />
-                                    <text id="angleReadout" x="384" y="276" fill="#ffbe3b" font-family="JetBrains Mono, monospace"
-                                        font-size="13" font-weight="600">138&deg;</text>
-                                </g>
-                            </svg>
-                        </div>
-
-                        <aside class="wb-sidebar" aria-label="Preview playlist">
-                            <div class="wb-side-title" data-i18n="wbPlaylist">Playlist (3)</div>
-                            <button type="button" class="wb-clip active" data-clip="sprint_mechanics.mp4"
-                                onclick="selectPreviewClip(this)">
-                                <span class="wb-thumb"></span>
-                                <span class="wb-clip-name">sprint_01.mp4</span>
-                            </button>
-                            <button type="button" class="wb-clip" data-clip="tennis_serve_camB.mov"
-                                onclick="selectPreviewClip(this)">
-                                <span class="wb-thumb"></span>
-                                <span class="wb-clip-name">serve_camB.mov</span>
-                            </button>
-                            <button type="button" class="wb-clip" data-clip="squat_side_hdr.mkv"
-                                onclick="selectPreviewClip(this)">
-                                <span class="wb-thumb"></span>
-                                <span class="wb-clip-name">squat_hdr.mkv</span>
-                            </button>
-                        </aside>
-                    </div>
-
-                    <div class="wb-controls">
-                        <div class="wb-timeline-row">
-                            <span class="wb-counter" id="wbFrameLabel">[F: 036 / 120]</span>
-                            <div class="wb-slider-wrap">
-                                <div class="wb-loop-band" aria-hidden="true"></div>
-                                <input id="wbScrubber" class="wb-slider" type="range" min="0" max="120" value="36"
-                                    aria-label="Frame scrubber preview" oninput="onScrubPreview(this.value)">
-                            </div>
-                        </div>
-                        <div class="wb-btn-row">
-                            <div class="wb-btn-group">
-                                <button type="button" class="wb-ctrl-btn" onclick="stepPreview(-1)" title="Previous frame">&larr; -1F</button>
-                                <button type="button" class="wb-ctrl-btn" id="btnPreviewBack" onclick="setPreviewPlay('back')" data-i18n="wbBack">&#9664; Back</button>
-                                <button type="button" class="wb-ctrl-btn active" id="btnPreviewFwd" onclick="setPreviewPlay('fwd')" data-i18n="wbPlay">&#9654; Play</button>
-                                <button type="button" class="wb-ctrl-btn" onclick="stepPreview(1)" title="Next frame">+1F &rarr;</button>
-                            </div>
-                            <div class="wb-btn-group">
-                                <button type="button" class="wb-ctrl-btn active" id="btnPreviewLoop" onclick="togglePreviewLoop()" data-i18n="wbLoop">Ping-Pong: ON</button>
-                                <button type="button" class="wb-ctrl-btn active" id="btnPreviewDraw" onclick="togglePreviewDraw()" data-i18n="wbAnnot">Angle Overlay</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <figure class="screenshot-frame">
+                    <img src="resources/screenshot.jpg" width="1024" height="533"
+                        alt="Boomerang Player Windows 11 interface showing video playback settings, pixel and angle measurement annotations, and drawing toolbar">
+                </figure>
             </div>
         </section>
 
@@ -1175,135 +657,35 @@
             </div>
         </section>
 
-        <!-- ===== WORKFLOW & KEYBOARD SPEC ===== -->
+        <!-- ===== USE CASES ===== -->
         <section id="workflow" class="surface-band">
-            <div class="container split-grid">
-                <div>
-                    <div class="section-header" style="margin-bottom: 28px;">
-                        <span class="section-tag" data-i18n="wfTag">// Built For Real Review</span>
-                        <h2 data-i18n="wfTitle">Where frame accuracy matters</h2>
-                    </div>
-
-                    <div class="usecase-list">
-                        <div class="usecase-item">
-                            <h3 data-i18n="u1Title">Sports Coaching &amp; Biomechanics</h3>
-                            <p data-i18n="u1Desc">
-                                Scrub backwards cleanly to pinpoint foot-strike or release frames, overlay angle arcs,
-                                and loop a 40-frame drill repeatedly without manual rewinding.
-                            </p>
-                        </div>
-                        <div class="usecase-item">
-                            <h3 data-i18n="u2Title">Multi-Camera Comparison</h3>
-                            <p data-i18n="u2Desc">
-                                Open two or more instances side by side with UDP Sync Lock enabled. Stepping frames or
-                                changing playback speed in one window updates every synced angle immediately.
-                            </p>
-                        </div>
-                        <div class="usecase-item">
-                            <h3 data-i18n="u3Title">Animation, VFX &amp; QA Audits</h3>
-                            <p data-i18n="u3Desc">
-                                Zoom in up to 10x, mark glitches with transactional vector strokes, export still PNGs
-                                or trimmed segments, and save the entire session into a shareable .bpl playlist.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                <aside class="spec-panel">
-                    <h3 data-i18n="specTitle">Default Controls &amp; Technical Profile</h3>
-                    <table class="spec-table">
-                        <tbody>
-                            <tr>
-                                <td data-i18n="kPlay">Play / Pause</td>
-                                <td><kbd>Space</kbd></td>
-                            </tr>
-                            <tr>
-                                <td data-i18n="kStep">Previous / Next Frame</td>
-                                <td><kbd>,</kbd> / <kbd>.</kbd></td>
-                            </tr>
-                            <tr>
-                                <td data-i18n="kMark">Place Loop Marker</td>
-                                <td><kbd>S</kbd></td>
-                            </tr>
-                            <tr>
-                                <td data-i18n="kLoop">Toggle Loop Mode</td>
-                                <td><kbd>L</kbd></td>
-                            </tr>
-                            <tr>
-                                <td data-i18n="kMute">Mute Audio</td>
-                                <td><kbd>M</kbd></td>
-                            </tr>
-                            <tr>
-                                <td data-i18n="kFull">Toggle Fullscreen</td>
-                                <td><kbd>F</kbd></td>
-                            </tr>
-                            <tr>
-                                <td data-i18n="kSub">Subtitle Offset (&plusmn;100 ms)</td>
-                                <td><kbd>[</kbd> / <kbd>]</kbd></td>
-                            </tr>
-                            <tr>
-                                <td data-i18n="kPlatform">Target Platform</td>
-                                <td>Windows 11 / 10 (x64)</td>
-                            </tr>
-                            <tr>
-                                <td data-i18n="kStack">UI &amp; Media Stack</td>
-                                <td>PyQt6 &middot; Fluent &middot; FFmpeg</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </aside>
-            </div>
-        </section>
-
-        <!-- ===== DOWNLOAD & SOURCE ===== -->
-        <section id="download">
             <div class="container">
                 <div class="section-header">
-                    <span class="section-tag" data-i18n="dlTag">// Get Boomerang Player</span>
-                    <h2 data-i18n="dlTitle">Download the Windows release or run from source.</h2>
-                    <p class="section-lead" data-i18n="dlLead">
-                        Portable Windows builds bundle FFmpeg and FFprobe with no installer required. Prefer Python? Clone
-                        and launch directly from source.
-                    </p>
+                    <span class="section-tag" data-i18n="wfTag">// Built For Real Review</span>
+                    <h2 data-i18n="wfTitle">Where frame accuracy matters</h2>
                 </div>
 
-                <div class="install-grid">
-                    <div class="install-card">
-                        <div>
-                            <h3 data-i18n="relCardTitle">Portable Windows Release</h3>
-                            <p data-i18n="relCardDesc">
-                                Download the standalone executable from GitHub Releases. Includes icons, English &amp;
-                                Hungarian UI translations, and bundled FFmpeg/FFprobe binaries.
-                            </p>
-                        </div>
-                        <div class="copy-row">
-                            <a href="https://github.com/farkasszte/boomerangplayer/releases" target="_blank"
-                                rel="noopener" class="btn btn-primary" data-i18n="relBtn">Open GitHub Releases</a>
-                            <a href="https://github.com/farkasszte/boomerangplayer" target="_blank" rel="noopener"
-                                class="btn btn-secondary" data-i18n="repoBtn">Browse Repository</a>
-                        </div>
+                <div class="usecase-grid">
+                    <div class="usecase-item">
+                        <h3 data-i18n="u1Title">Sports Coaching &amp; Biomechanics</h3>
+                        <p data-i18n="u1Desc">
+                            Scrub backwards cleanly to pinpoint foot-strike or release frames, overlay angle arcs,
+                            and loop a 40-frame drill repeatedly without manual rewinding.
+                        </p>
                     </div>
-
-                    <div class="install-card">
-                        <div>
-                            <h3 data-i18n="srcCardTitle">Run or Package from Source</h3>
-                            <p data-i18n="srcCardDesc">
-                                Requires Python 3.10+ with FFmpeg and FFprobe available in the project folder or system PATH.
-                            </p>
-                        </div>
-                        <pre class="code-shell" id="sourceCommands"><span class="code-comment"># Clone and install dependencies</span>
-git clone https://github.com/farkasszte/boomerangplayer.git
-cd boomerangplayer
-pip install PyQt6 PyQt6-Fluent-Widgets numpy pywin32 pycaw
-
-<span class="code-comment"># Launch player or build standalone EXE</span>
-python main.py
-python build_dist.py</pre>
-                        <div class="copy-row">
-                            <span class="prereq-note" data-i18n="copyHint">Ready for local dev &amp; PyInstaller one-file builds</span>
-                            <button type="button" class="btn btn-secondary btn-sm" id="copyCmdBtn"
-                                onclick="copyCommands()" data-i18n="copyBtn">Copy Commands</button>
-                        </div>
+                    <div class="usecase-item">
+                        <h3 data-i18n="u2Title">Multi-Camera Comparison</h3>
+                        <p data-i18n="u2Desc">
+                            Open two or more instances side by side with UDP Sync Lock enabled. Stepping frames or
+                            changing playback speed in one window updates every synced angle immediately.
+                        </p>
+                    </div>
+                    <div class="usecase-item">
+                        <h3 data-i18n="u3Title">Animation, VFX &amp; QA Audits</h3>
+                        <p data-i18n="u3Desc">
+                            Zoom in up to 10x, mark glitches with transactional vector strokes, export still PNGs
+                            or trimmed segments, and save the entire session into a shareable .bpl playlist.
+                        </p>
                     </div>
                 </div>
             </div>
@@ -1312,12 +694,10 @@ python build_dist.py</pre>
 
     <footer>
         <div class="container footer-inner">
-            <span data-i18n="footerCopy">Boomerang Player v5.0 &mdash; Frame-accurate video analysis for Windows 11.</span>
+            <span data-i18n="footerCopy">Boomerang Player &mdash; Frame-accurate video analysis for Windows 11.</span>
             <div class="footer-links">
-                <a href="https://github.com/farkasszte/boomerangplayer" target="_blank" rel="noopener">GitHub</a>
-                <a href="https://github.com/farkasszte/boomerangplayer/releases" target="_blank" rel="noopener"
-                    data-i18n="footerReleases">Releases</a>
                 <a href="#capabilities" data-i18n="navCapabilities">Capabilities</a>
+                <a href="#workflow" data-i18n="navWorkflow">Use Cases</a>
             </div>
         </div>
     </footer>
@@ -1326,24 +706,15 @@ python build_dist.py</pre>
         const i18n = {
             en: {
                 navCapabilities: "Capabilities",
-                navWorkflow: "Workflow",
-                navDownload: "Download",
-                navCta: "Download v5.0",
+                navWorkflow: "Use Cases",
                 heroMeta: "Windows 11 Desktop \u00b7 FFmpeg + OpenGL",
                 heroTitle: "Frame-accurate motion review without timeline drift.",
-                heroLead: "Scrub forward and backward frame by frame, loop A/B biomechanics segments, draw live laser telestrations, and synchronize multiple camera angles over your local network.",
+                heroLead: "Scrub forward and backward frame by frame, loop A/B biomechanics segments, measure angles and distances directly on the frame, and synchronize multiple camera angles over your local network.",
                 heroDownloadBtn: "Download for Windows",
-                heroBuildBtn: "Run from Source",
+                heroGithubBtn: "GitHub Repository",
                 specSpeed: "Playback speed",
                 specHdr: "Auto SDR tone map",
                 specSync: "Multi-angle sync",
-                wbPlaylist: "Playlist (3)",
-                wbBack: "\u25c0 Back",
-                wbPlay: "\u25b6 Play",
-                wbPause: "\u23f8 Pause",
-                wbLoop: "Ping-Pong: ON",
-                wbLoopOff: "Ping-Pong: OFF",
-                wbAnnot: "Angle Overlay",
                 capTag: "// Core Architecture",
                 capTitle: "Engineered for precision analysis, not passive watching.",
                 capLead: "Standard media players drop frames when stepping backward or drifting across variable framerates. Boomerang Player extracts frames into a sliding memory cache for instant bidirectional control.",
@@ -1379,51 +750,19 @@ python build_dist.py</pre>
                 u2Desc: "Open two or more instances side by side with UDP Sync Lock enabled. Stepping frames or changing playback speed in one window updates every synced angle immediately.",
                 u3Title: "Animation, VFX & QA Audits",
                 u3Desc: "Zoom in up to 10x, mark glitches with transactional vector strokes, export still PNGs or trimmed segments, and save the entire session into a shareable .bpl playlist.",
-                specTitle: "Default Controls & Technical Profile",
-                kPlay: "Play / Pause",
-                kStep: "Previous / Next Frame",
-                kMark: "Place Loop Marker",
-                kLoop: "Toggle Loop Mode",
-                kMute: "Mute Audio",
-                kFull: "Toggle Fullscreen",
-                kSub: "Subtitle Offset (\u00b1100 ms)",
-                kPlatform: "Target Platform",
-                kStack: "UI & Media Stack",
-                dlTag: "// Get Boomerang Player",
-                dlTitle: "Download the Windows release or run from source.",
-                dlLead: "Portable Windows builds bundle FFmpeg and FFprobe with no installer required. Prefer Python? Clone and launch directly from source.",
-                relCardTitle: "Portable Windows Release",
-                relCardDesc: "Download the standalone executable from GitHub Releases. Includes icons, English & Hungarian UI translations, and bundled FFmpeg/FFprobe binaries.",
-                relBtn: "Open GitHub Releases",
-                repoBtn: "Browse Repository",
-                srcCardTitle: "Run or Package from Source",
-                srcCardDesc: "Requires Python 3.10+ with FFmpeg and FFprobe available in the project folder or system PATH.",
-                copyHint: "Ready for local dev & PyInstaller one-file builds",
-                copyBtn: "Copy Commands",
-                copyDone: "Copied!",
-                footerCopy: "Boomerang Player v5.0 \u2014 Frame-accurate video analysis for Windows 11.",
-                footerReleases: "Releases"
+                footerCopy: "Boomerang Player \u2014 Frame-accurate video analysis for Windows 11."
             },
             hu: {
                 navCapabilities: "Funkci\u00f3k",
-                navWorkflow: "Munkafolyamat",
-                navDownload: "Let\u00f6lt\u00e9s",
-                navCta: "v5.0 Let\u00f6lt\u00e9se",
+                navWorkflow: "Felhaszn\u00e1l\u00e1s",
                 heroMeta: "Windows 11 Asztali \u00b7 FFmpeg + OpenGL",
                 heroTitle: "K\u00e9pkocka-pontos mozg\u00e1selemz\u00e9s cs\u00fasz\u00e1s n\u00e9lk\u00fcl.",
-                heroLead: "L\u00e9ptess el\u0151re \u00e9s h\u00e1tra k\u00e9pkock\u00e1nk\u00e9nt, ism\u00e9telj A/B biomechanikai szakaszokat, rajzolj elt\u0171n\u0151 l\u00e9zeres jel\u00f6l\u00e9seket, \u00e9s szinkroniz\u00e1lj t\u00f6bb kamera\u00e1ll\u00e1st helyi h\u00e1l\u00f3zaton.",
+                heroLead: "L\u00e9ptess el\u0151re \u00e9s h\u00e1tra k\u00e9pkock\u00e1nk\u00e9nt, ism\u00e9telj A/B biomechanikai szakaszokat, m\u00e9rj t\u00e1vols\u00e1got \u00e9s sz\u00f6get k\u00f6zvetlen\u00fcl a k\u00e9pkock\u00e1n, \u00e9s szinkroniz\u00e1lj t\u00f6bb kamera\u00e1ll\u00e1st helyi h\u00e1l\u00f3zaton.",
                 heroDownloadBtn: "Let\u00f6lt\u00e9s Windowsra",
-                heroBuildBtn: "Ind\u00edt\u00e1s forr\u00e1sb\u00f3l",
+                heroGithubBtn: "GitHub Repository",
                 specSpeed: "Lej\u00e1tsz\u00e1si sebess\u00e9g",
                 specHdr: "Auto SDR tone map",
                 specSync: "T\u00f6bbkamer\u00e1s szinkron",
-                wbPlaylist: "Lej\u00e1tsz\u00e1si lista (3)",
-                wbBack: "\u25c0 H\u00e1tra",
-                wbPlay: "\u25b6 Ind\u00edt\u00e1s",
-                wbPause: "\u23f8 Sz\u00fcnet",
-                wbLoop: "Ping-Pong: BE",
-                wbLoopOff: "Ping-Pong: KI",
-                wbAnnot: "Sz\u00f6gm\u00e9r\u00e9s",
                 capTag: "// Mag-architekt\u00fara",
                 capTitle: "Prec\u00edz elemz\u00e9sre tervezve, nem passz\u00edv filmn\u00e9z\u00e9sre.",
                 capLead: "A hagyom\u00e1nyos lej\u00e1tsz\u00f3k h\u00e1tral\u00e9ptet\u00e9sn\u00e9l k\u00e9pkock\u00e1kat dobnak el \u00e9s elcs\u00fasznak. A Boomerang Player cs\u00fasz\u00f3 RAM-gyors\u00edt\u00f3t\u00e1rba bontja a k\u00e9pkock\u00e1kat az azonnali k\u00e9tir\u00e1ny\u00fa vez\u00e9rl\u00e9shez.",
@@ -1459,47 +798,12 @@ python build_dist.py</pre>
                 u2Desc: "Nyiss meg t\u00f6bb ablakot egym\u00e1s mellett bekapcsolt UDP szinkronz\u00e1rral. Az egyik ablakban t\u00f6rt\u00e9n\u0151 l\u00e9ptet\u00e9s vagy sebess\u00e9gv\u00e1lt\u00e1s minden kamera\u00e1ll\u00e1st azonnal k\u00f6vet.",
                 u3Title: "Anim\u00e1ci\u00f3, VFX \u00e9s QA ellen\u0151rz\u00e9s",
                 u3Desc: "Nagy\u00edts ak\u00e1r 10x-esre, jel\u00f6ld meg a hib\u00e1kat vektoros rajzokkal, export\u00e1lj PNG-t vagy v\u00e1gott klipet, \u00e9s mentsd el a teljes munkamenetet .bpl lej\u00e1tsz\u00e1si list\u00e1ba.",
-                specTitle: "Alap\u00e9rtelmezett vez\u00e9rl\u00e9s \u00e9s technikai adatlap",
-                kPlay: "Lej\u00e1tsz\u00e1s / Sz\u00fcnet",
-                kStep: "El\u0151z\u0151 / K\u00f6vetkez\u0151 k\u00e9pkocka",
-                kMark: "Hurokjel\u00f6l\u0151 elhelyez\u00e9se",
-                kLoop: "Hurok m\u00f3d ki/be",
-                kMute: "N\u00e9m\u00edt\u00e1s",
-                kFull: "Teljes k\u00e9perny\u0151",
-                kSub: "Felirat k\u00e9sleltet\u00e9s (\u00b1100 ms)",
-                kPlatform: "C\u00e9lplatform",
-                kStack: "UI \u00e9s m\u00e9diamotor",
-                dlTag: "// Let\u00f6lt\u00e9s \u00e9s Telep\u00edt\u00e9s",
-                dlTitle: "T\u00f6ltsd le a hordozhat\u00f3 Windowst kiad\u00e1st, vagy futtasd forr\u00e1sb\u00f3l.",
-                dlLead: "A hordozhat\u00f3 Windows-kiad\u00e1s tartalmazza az FFmpeg \u00e9s FFprobe bin\u00e1risokat, telep\u00edt\u00e9s n\u00e9lk\u00fcl. Pythonb\u00f3l k\u00f6zvetlen\u00fcl is ind\u00edthat\u00f3.",
-                relCardTitle: "Hordozhat\u00f3 Windows kiad\u00e1s",
-                relCardDesc: "\u00d6n\u00e1ll\u00f3 futtathat\u00f3 f\u00e1jl a GitHub Releases oldalr\u00f3l. Tartalmazza az ikonokat, a magyar/angol nyelvi csomagot \u00e9s az FFmpeg/FFprobe eszk\u00f6z\u00f6ket.",
-                relBtn: "GitHub Releases megnyit\u00e1sa",
-                repoBtn: "Forr\u00e1sk\u00f3d megtekint\u00e9se",
-                srcCardTitle: "Ind\u00edt\u00e1s vagy ford\u00edt\u00e1s forr\u00e1sb\u00f3l",
-                srcCardDesc: "Python 3.10+ \u00e9s a projekt mapp\u00e1j\u00e1ban vagy a PATH-ban el\u00e9rhet\u0151 FFmpeg/FFprobe sz\u00fcks\u00e9ges.",
-                copyHint: "Helyi fejleszt\u00e9shez \u00e9s egyf\u00e1jlos PyInstaller buildhez",
-                copyBtn: "Parancsok m\u00e1sol\u00e1sa",
-                copyDone: "M\u00e1solva!",
-                footerCopy: "Boomerang Player v5.0 \u2014 K\u00e9pkocka-pontos vide\u00f3elemz\u0151 Windows 11-re.",
-                footerReleases: "Kiad\u00e1sok"
+                footerCopy: "Boomerang Player \u2014 K\u00e9pkocka-pontos vide\u00f3elemz\u0151 Windows 11-re."
             }
         };
 
-        let currentLang = 'en';
-        let previewState = {
-            frame: 36,
-            minFrame: 29,
-            maxFrame: 91,
-            playing: false,
-            dir: 1,
-            pingPong: true,
-            showOverlay: true,
-            timer: null
-        };
-
         function switchLanguage(lang) {
-            currentLang = i18n[lang] ? lang : 'en';
+            const currentLang = i18n[lang] ? lang : 'en';
             document.documentElement.lang = currentLang;
             document.querySelectorAll('.lang-btn').forEach(btn => {
                 btn.classList.toggle('active', btn.dataset.lang === currentLang);
@@ -1510,142 +814,8 @@ python build_dist.py</pre>
                     el.textContent = i18n[currentLang][key];
                 }
             });
-            updatePreviewUI();
         }
 
-        function updatePreviewPose(frame) {
-            const t = (frame % 120) / 120;
-            const phase = Math.sin(t * Math.PI * 2);
-            const kneeX = 326 + phase * 38;
-            const kneeY = 252 - Math.abs(phase) * 14;
-            const footX = 342 + phase * 62;
-            const trailFootX = 240 - phase * 45;
-            const hipX = 296 + phase * 8;
-            const headX = 315 + phase * 10;
-
-            document.getElementById('poseHead').setAttribute('cx', headX.toFixed(1));
-            document.getElementById('poseSpine').setAttribute('x1', (headX - 3).toFixed(1));
-            document.getElementById('poseSpine').setAttribute('x2', hipX.toFixed(1));
-            document.getElementById('poseArmFront').setAttribute('points', `${(headX - 6).toFixed(1)},144 ${(headX + 42 - phase * 16).toFixed(1)},168 ${(headX + 64 - phase * 24).toFixed(1)},140`);
-            document.getElementById('poseArmBack').setAttribute('points', `${(headX - 6).toFixed(1)},144 ${(headX - 42 + phase * 16).toFixed(1)},174 ${(headX - 60 + phase * 22).toFixed(1)},154`);
-            document.getElementById('poseLegLead').setAttribute('points', `${hipX.toFixed(1)},210 ${kneeX.toFixed(1)},${kneeY.toFixed(1)} ${footX.toFixed(1)},316`);
-            document.getElementById('poseLegTrail').setAttribute('points', `${hipX.toFixed(1)},210 ${(264 - phase * 26).toFixed(1)},260 ${trailFootX.toFixed(1)},316`);
-
-            const deg = Math.round(124 + (1 - Math.abs(phase)) * 32);
-            document.getElementById('guideRay1').setAttribute('x1', kneeX.toFixed(1));
-            document.getElementById('guideRay1').setAttribute('y1', kneeY.toFixed(1));
-            document.getElementById('guideRay1').setAttribute('x2', (kneeX + 68).toFixed(1));
-            document.getElementById('guideRay1').setAttribute('y2', kneeY.toFixed(1));
-            document.getElementById('angleArc').setAttribute('d', `M ${(kneeX + 32).toFixed(1)} ${kneeY.toFixed(1)} A 32 32 0 0 1 ${(kneeX + 14).toFixed(1)} ${(kneeY + 28).toFixed(1)}`);
-            document.getElementById('angleReadout').setAttribute('x', (kneeX + 40).toFixed(1));
-            document.getElementById('angleReadout').setAttribute('y', (kneeY + 20).toFixed(1));
-            document.getElementById('angleReadout').textContent = `${deg}\u00b0`;
-        }
-
-        function updatePreviewUI() {
-            const f = String(previewState.frame).padStart(3, '0');
-            document.getElementById('wbFrameLabel').textContent = `[F: ${f} / 120]`;
-            document.getElementById('wbScrubber').value = previewState.frame;
-            document.getElementById('annotationLayer').style.display = previewState.showOverlay ? 'block' : 'none';
-            document.getElementById('btnPreviewDraw').classList.toggle('active', previewState.showOverlay);
-
-            const loopBtn = document.getElementById('btnPreviewLoop');
-            loopBtn.classList.toggle('active', previewState.pingPong);
-            loopBtn.textContent = previewState.pingPong ? i18n[currentLang].wbLoop : i18n[currentLang].wbLoopOff;
-
-            document.getElementById('wbModeBadge').textContent = previewState.pingPong ? 'PING-PONG \u00b7 A/B LOOP' : 'LINEAR \u00b7 A/B LOOP';
-            document.getElementById('wbDirBadge').textContent = previewState.dir > 0 ? 'DIR: FWD \u2192' : 'DIR: \u2190 REV';
-
-            const fwdBtn = document.getElementById('btnPreviewFwd');
-            const backBtn = document.getElementById('btnPreviewBack');
-            fwdBtn.classList.toggle('active', previewState.playing && previewState.dir > 0);
-            backBtn.classList.toggle('active', previewState.playing && previewState.dir < 0);
-            fwdBtn.textContent = (previewState.playing && previewState.dir > 0) ? i18n[currentLang].wbPause : i18n[currentLang].wbPlay;
-            backBtn.textContent = (previewState.playing && previewState.dir < 0) ? i18n[currentLang].wbPause : i18n[currentLang].wbBack;
-
-            updatePreviewPose(previewState.frame);
-        }
-
-        function stopPreviewTimer() {
-            if (previewState.timer) {
-                clearInterval(previewState.timer);
-                previewState.timer = null;
-            }
-            previewState.playing = false;
-        }
-
-        function setPreviewPlay(mode) {
-            const targetDir = mode === 'back' ? -1 : 1;
-            if (previewState.playing && previewState.dir === targetDir) {
-                stopPreviewTimer();
-                updatePreviewUI();
-                return;
-            }
-            stopPreviewTimer();
-            previewState.dir = targetDir;
-            previewState.playing = true;
-            previewState.timer = setInterval(() => {
-                previewState.frame += previewState.dir;
-                if (previewState.pingPong) {
-                    if (previewState.frame >= previewState.maxFrame) {
-                        previewState.frame = previewState.maxFrame;
-                        previewState.dir = -1;
-                    } else if (previewState.frame <= previewState.minFrame) {
-                        previewState.frame = previewState.minFrame;
-                        previewState.dir = 1;
-                    }
-                } else {
-                    if (previewState.frame > 120) previewState.frame = 0;
-                    if (previewState.frame < 0) previewState.frame = 120;
-                }
-                updatePreviewUI();
-            }, 45);
-            updatePreviewUI();
-        }
-
-        function stepPreview(delta) {
-            stopPreviewTimer();
-            previewState.dir = delta >= 0 ? 1 : -1;
-            previewState.frame = Math.max(0, Math.min(120, previewState.frame + delta));
-            updatePreviewUI();
-        }
-
-        function onScrubPreview(val) {
-            stopPreviewTimer();
-            previewState.frame = parseInt(val, 10) || 0;
-            updatePreviewUI();
-        }
-
-        function togglePreviewLoop() {
-            previewState.pingPong = !previewState.pingPong;
-            updatePreviewUI();
-        }
-
-        function togglePreviewDraw() {
-            previewState.showOverlay = !previewState.showOverlay;
-            updatePreviewUI();
-        }
-
-        function selectPreviewClip(btn) {
-            document.querySelectorAll('.wb-clip').forEach(el => el.classList.remove('active'));
-            btn.classList.add('active');
-            document.getElementById('wbWindowTitle').textContent = `Boomerang Player v5.0 \u2014 ${btn.dataset.clip}`;
-            previewState.frame = 36;
-            setPreviewPlay('fwd');
-        }
-
-        function copyCommands() {
-            const text = "git clone https://github.com/farkasszte/boomerangplayer.git\ncd boomerangplayer\npip install PyQt6 PyQt6-Fluent-Widgets numpy pywin32 pycaw\npython main.py";
-            const btn = document.getElementById('copyCmdBtn');
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(text).then(() => {
-                    btn.textContent = i18n[currentLang].copyDone;
-                    setTimeout(() => { btn.textContent = i18n[currentLang].copyBtn; }, 1800);
-                });
-            }
-        }
-
-        // Match browser language on load cleanly (EN or HU)
         (function init() {
             const browserLang = (navigator.language || '').toLowerCase();
             switchLanguage(browserLang.startsWith('hu') ? 'hu' : 'en');
