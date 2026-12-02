@@ -83,7 +83,15 @@ class PlayerWindow(
         super().__init__()
         self.setAttribute(Qt.WidgetAttribute.WA_DontCreateNativeAncestors, True)
         self.BORDER_WIDTH = 8  # Wider resize grip (default 5 is too narrow, especially on HiDPI)
-        self.setWindowIcon(QIcon(get_resource_path("resources/app_icon.ico")))
+        self._win32_hicon_big = None
+        self._win32_hicon_small = None
+        icon_path = get_resource_path("resources/app_icon.ico")
+        if not os.path.exists(icon_path):
+            icon_path = get_resource_path("resources/app_icon.png")
+        self._app_icon = QIcon(icon_path)
+        self.setWindowIcon(self._app_icon)
+        if hasattr(self, 'titleBar') and hasattr(self.titleBar, 'setIcon'):
+            self.titleBar.setIcon(self._app_icon)
         self.setWindowTitle(f"Boomerang Player v{VERSION}")
         self.titleBar.setFixedHeight(32)
         
@@ -285,8 +293,47 @@ class PlayerWindow(
                 hwnd = int(self.winId())
                 self.windowEffect.addWindowAnimation(hwnd)
                 self.windowEffect.addShadowEffect(hwnd)
+            self._apply_win32_window_icon()
         else:
             super().updateFrameless()
+
+    def _apply_win32_window_icon(self):
+        """Ensure Windows taskbar and Alt+Tab display the application icon for frameless windows."""
+        if sys.platform != 'win32':
+            return
+        try:
+            import ctypes
+            import win32con
+            import win32gui
+
+            hwnd = int(self.winId())
+            ex_style = win32gui.GetWindowLong(hwnd, win32con.GWL_EXSTYLE)
+            new_ex_style = (ex_style | win32con.WS_EX_APPWINDOW) & ~win32con.WS_EX_TOOLWINDOW
+            if new_ex_style != ex_style:
+                win32gui.SetWindowLong(hwnd, win32con.GWL_EXSTYLE, new_ex_style)
+
+            icon_path = get_resource_path("resources/app_icon.ico")
+            if os.path.exists(icon_path):
+                user32 = ctypes.windll.user32
+                IMAGE_ICON = 1
+                LR_LOADFROMFILE = 0x0010
+                if not getattr(self, '_win32_hicon_big', None):
+                    cx = user32.GetSystemMetrics(win32con.SM_CXICON)
+                    cy = user32.GetSystemMetrics(win32con.SM_CYICON)
+                    self._win32_hicon_big = user32.LoadImageW(None, icon_path, IMAGE_ICON, cx, cy, LR_LOADFROMFILE)
+                if not getattr(self, '_win32_hicon_small', None):
+                    cxs = user32.GetSystemMetrics(win32con.SM_CXSMICON)
+                    cys = user32.GetSystemMetrics(win32con.SM_CYSMICON)
+                    self._win32_hicon_small = user32.LoadImageW(None, icon_path, IMAGE_ICON, cxs, cys, LR_LOADFROMFILE)
+
+                if self._win32_hicon_big:
+                    win32gui.SendMessage(hwnd, win32con.WM_SETICON, win32con.ICON_BIG, self._win32_hicon_big)
+                    user32.SetClassLongPtrW(hwnd, -14, self._win32_hicon_big)  # GCLP_HICON
+                if self._win32_hicon_small:
+                    win32gui.SendMessage(hwnd, win32con.WM_SETICON, win32con.ICON_SMALL, self._win32_hicon_small)
+                    user32.SetClassLongPtrW(hwnd, -34, self._win32_hicon_small)  # GCLP_HICONSM
+        except Exception:
+            pass
 
     def refreshBackgroundBlurEffect(self):
         """No-op: prevent AcrylicWindow from toggling WS_THICKFRAME / SWP_FRAMECHANGED on maximize."""
@@ -308,11 +355,25 @@ class PlayerWindow(
                 )
                 self.windowEffect.addWindowAnimation(hwnd)
                 self.windowEffect.addShadowEffect(hwnd)
+                self._apply_win32_window_icon()
                 win32gui.SetWindowPos(
                     hwnd, None, 0, 0, 0, 0,
                     win32con.SWP_NOMOVE | win32con.SWP_NOSIZE | win32con.SWP_NOZORDER
                     | win32con.SWP_NOACTIVATE | win32con.SWP_FRAMECHANGED
                 )
+            except Exception:
+                pass
+
+    def closeEvent(self, event):
+        super().closeEvent(event)
+        if sys.platform == 'win32':
+            try:
+                import ctypes
+                for attr in ('_win32_hicon_big', '_win32_hicon_small'):
+                    hicon = getattr(self, attr, None)
+                    if hicon:
+                        ctypes.windll.user32.DestroyIcon(hicon)
+                        setattr(self, attr, None)
             except Exception:
                 pass
 

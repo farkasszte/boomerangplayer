@@ -278,10 +278,22 @@ class CacheMixin(CacheMixinBase):
             # We already have this frame in cache (e.g. frame 0 of motion photo)
             self.update_pixmap_from_cache()
             self.loadingOverlay.hide()
-            
+
             # Silently trigger background sliding window extraction starting from start_pos
             self.last_extracted_center = -1
             self.request_frame_extraction(start_pos, force=True)
+
+            if getattr(self, 'autoplay_next', False):
+                self.autoplay_next = False
+                forced_dir = getattr(self, '_autoplay_direction', None)
+                if hasattr(self, '_autoplay_direction'):
+                    delattr(self, '_autoplay_direction')
+                if forced_dir is not None:
+                    self.isForward = forced_dir
+                else:
+                    self.isForward = (self.loopCombo.currentIndex() != 2)
+                if hasattr(self, '_start_playback'):
+                    self._start_playback()
             return
 
         # Two-stage extraction: extract exactly 1 frame instantly
@@ -363,11 +375,14 @@ class CacheMixin(CacheMixinBase):
 
         if getattr(self, 'autoplay_next', False):
             self.autoplay_next = False
-            loop_mode = self.loopCombo.currentIndex()
-            if loop_mode == 2:
-                self.isForward = False
+            forced_dir = getattr(self, '_autoplay_direction', None)
+            if hasattr(self, '_autoplay_direction'):
+                delattr(self, '_autoplay_direction')
+            if forced_dir is not None:
+                self.isForward = forced_dir
             else:
-                self.isForward = True
+                loop_mode = self.loopCombo.currentIndex()
+                self.isForward = (loop_mode != 2)
             if hasattr(self, '_start_playback'):
                 self._start_playback()
         elif getattr(self, 'was_playing_before_cache_miss', False):

@@ -6,7 +6,7 @@ import logging
 import copy
 from PyQt6.QtCore import Qt
 
-VERSION = "5.0"
+VERSION = "5.1"
 logger = logging.getLogger("BoomerangPlayer")
 
 def get_base_path():

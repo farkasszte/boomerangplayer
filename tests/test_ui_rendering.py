@@ -167,6 +167,79 @@ class TestUIRendering(unittest.TestCase):
         self.assertEqual(order, ["b.mp4", "a.mp4", "d.mp4", "c.mp4"])
         pl.clear()
 
+    def test_win32_taskbar_icon_and_appwindow_style(self):
+        self.assertFalse(self.win.windowIcon().isNull())
+        if sys.platform == 'win32':
+            import ctypes
+            import win32con
+            import win32gui
+
+            self.win.show()
+            app.processEvents()
+            hwnd = int(self.win.winId())
+            ex_style = win32gui.GetWindowLong(hwnd, win32con.GWL_EXSTYLE)
+            self.assertTrue(bool(ex_style & win32con.WS_EX_APPWINDOW))
+            self.assertFalse(bool(ex_style & win32con.WS_EX_TOOLWINDOW))
+            self.assertNotEqual(win32gui.SendMessage(hwnd, win32con.WM_GETICON, win32con.ICON_BIG, 0), 0)
+            self.assertNotEqual(win32gui.SendMessage(hwnd, win32con.WM_GETICON, win32con.ICON_SMALL, 0), 0)
+            self.assertNotEqual(ctypes.windll.user32.GetClassLongPtrW(hwnd, -14), 0)
+            self.win.hide()
+
+    def test_playlist_playback_start_and_delete_confirmation(self):
+        import os
+        import tempfile
+        from unittest.mock import patch
+        from PyQt6.QtWidgets import QListWidgetItem
+        from PyQt6.QtTest import QTest
+
+        pl = self.win.playlistList
+        pl.clear()
+        fd, tmp = tempfile.mkstemp(suffix=".mp4")
+        os.close(fd)
+        try:
+            it = QListWidgetItem(os.path.basename(tmp))
+            it.setData(Qt.ItemDataRole.UserRole, tmp)
+            pl.addItem(it)
+            pl.setCurrentItem(it)
+            it.setSelected(True)
+
+            # 1. Double-clicking / Enter on playlist item enables autoplay_next and calls load_video
+            self.win.autoplay_next = False
+            with patch.object(self.win, 'load_video') as mock_load:
+                self.win.on_playlist_item_clicked(it)
+                self.assertTrue(self.win.autoplay_next)
+                mock_load.assert_called_once_with(tmp)
+
+            self.win.autoplay_next = False
+            with patch.object(self.win, 'load_video') as mock_load:
+                pl.setFocus()
+                QTest.keyClick(pl, Qt.Key.Key_Return)
+                app.processEvents()
+                self.assertTrue(self.win.autoplay_next)
+                mock_load.assert_called_once_with(tmp)
+
+            # 2. Space in focused playlistList routes to play_pause (which loads & starts item when none loaded)
+            self.win.currentFilePath = None
+            self.win.autoplay_next = False
+            with patch.object(self.win, 'load_video') as mock_load:
+                QTest.keyClick(pl, Qt.Key.Key_Space)
+                app.processEvents()
+                self.assertTrue(self.win.autoplay_next)
+                mock_load.assert_called_once_with(tmp)
+
+            # 3. Physical delete requires confirmation; cancelling preserves file and item
+            self.win.autoplay_next = False
+            with patch.object(self.win, '_confirm_physical_delete', return_value=False) as mock_confirm:
+                QTest.keyClick(pl, Qt.Key.Key_Delete)
+                app.processEvents()
+                mock_confirm.assert_called_once()
+                self.assertTrue(os.path.exists(tmp))
+                self.assertEqual(pl.count(), 1)
+        finally:
+            pl.clear()
+            if os.path.exists(tmp):
+                os.remove(tmp)
+
 
 if __name__ == '__main__':
     unittest.main()

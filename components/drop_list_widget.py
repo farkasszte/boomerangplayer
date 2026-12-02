@@ -11,6 +11,8 @@ class DropListWidget(QListWidget):
     orderChanged = pyqtSignal()
     itemRightClicked = pyqtSignal(object, QPoint)
     deleteRequested = pyqtSignal()
+    playItemRequested = pyqtSignal(object)
+    playPauseRequested = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -52,7 +54,22 @@ class DropListWidget(QListWidget):
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key.Key_Delete:
-            self.deleteRequested.emit()
+            if not event.isAutoRepeat():
+                self.deleteRequested.emit()
+            event.accept()
+        elif event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            if not event.isAutoRepeat():
+                target = self.currentItem()
+                if target is None:
+                    selected = self.selectedItems()
+                    if selected:
+                        target = selected[0]
+                if target is not None:
+                    self.playItemRequested.emit(target)
+            event.accept()
+        elif event.key() == Qt.Key.Key_Space and event.modifiers() == Qt.KeyboardModifier.NoModifier:
+            if not event.isAutoRepeat():
+                self.playPauseRequested.emit()
             event.accept()
         else:
             super().keyPressEvent(event)

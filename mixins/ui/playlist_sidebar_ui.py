@@ -151,6 +151,9 @@ class PlaylistSidebarUIMixin:
         self.playlistList.setIconSize(QSize(120, 120))
         
         self.playlistList.itemDoubleClicked.connect(self.on_playlist_item_clicked)
+        self.playlistList.playItemRequested.connect(self.on_playlist_item_clicked)
+        if hasattr(self, '_on_playlist_space_play_pause'):
+            self.playlistList.playPauseRequested.connect(self._on_playlist_space_play_pause)
         
         self.playlistList.itemRightClicked.connect(self.show_playlist_context_menu)
         

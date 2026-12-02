@@ -176,9 +176,22 @@ class PlaylistCoreMixin:
     # ------------------------------------------------------------------ #
 
     def on_playlist_item_clicked(self, item):
+        if item is None:
+            return
         filePath = item.data(Qt.ItemDataRole.UserRole)
-        
+        if not filePath:
+            return
+        self.autoplay_next = True
         self.load_video(filePath)
+
+    def _on_playlist_space_play_pause(self):
+        shortcuts = getattr(self, 'shortcuts', {}) or {}
+        try:
+            key_val = int(shortcuts.get('play_pause', int(Qt.Key.Key_Space)))
+        except (TypeError, ValueError):
+            key_val = int(Qt.Key.Key_Space)
+        if key_val == int(Qt.Key.Key_Space) and hasattr(self, 'play_pause'):
+            self.play_pause()
 
     # ------------------------------------------------------------------ #
     # Panel toggles                                                        #

@@ -260,6 +260,25 @@ class TestPlaylistDrop(unittest.TestCase):
             dummy.add_files_to_playlist.assert_called_once_with([mp3_path], insert_row=None)
             dummy.load_video.assert_called_once_with(mp3_path)
 
+    def test_enter_and_space_key_signals_on_drop_list_widget(self):
+        from PyQt6.QtTest import QTest
+
+        self.list_widget.setCurrentRow(1)
+        self.list_widget.setFocus()
+        app.processEvents()
+
+        played_items = []
+        space_toggles = []
+        self.list_widget.playItemRequested.connect(lambda item: played_items.append(item.text()))
+        self.list_widget.playPauseRequested.connect(lambda: space_toggles.append(True))
+
+        QTest.keyClick(self.list_widget, Qt.Key.Key_Return)
+        QTest.keyClick(self.list_widget, Qt.Key.Key_Space)
+        app.processEvents()
+
+        self.assertEqual(played_items, ["b.mp4"])
+        self.assertEqual(len(space_toggles), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

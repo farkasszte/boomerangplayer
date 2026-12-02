@@ -314,10 +314,17 @@ class LoaderMixin(LoaderMixinBase):
                     self.start_full_extraction()
 
             if getattr(self, 'autoplay_next', False):
-                if self.is_audio_only or is_image:
+                if is_image:
                     self.autoplay_next = False
+                    if hasattr(self, '_autoplay_direction'):
+                        delattr(self, '_autoplay_direction')
+                elif self.is_audio_only:
+                    self.autoplay_next = False
+                    forced_dir = getattr(self, '_autoplay_direction', None)
+                    if hasattr(self, '_autoplay_direction'):
+                        delattr(self, '_autoplay_direction')
                     loop_mode = self.loopCombo.currentIndex()
-                    if loop_mode == 2:
+                    if forced_dir is False or (forced_dir is None and loop_mode == 2):
                         self.isForward = False
                         self.current_cache_index = max(0, self.total_frames - 1)
                     else:

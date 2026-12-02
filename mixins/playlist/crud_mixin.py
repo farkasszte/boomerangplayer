@@ -228,6 +228,31 @@ class PlaylistCrudMixin:
                 )
                 print(f"Error renaming file: {e}")
 
+    def _confirm_physical_delete(self, message: str) -> bool:
+        """Show a modal confirmation dialog before moving files to the Recycle Bin."""
+        from PyQt6.QtWidgets import QMessageBox
+        box = QMessageBox(self)
+        box.setWindowModality(Qt.WindowModality.ApplicationModal)
+        if getattr(self, 'is_full_screen', False):
+            box.setWindowFlags(box.windowFlags() | Qt.WindowType.WindowStaysOnTopHint)
+        box.setWindowTitle(tr('delete_file_confirm_title'))
+        box.setText(message)
+        box.setIcon(QMessageBox.Icon.Question)
+        delete_btn = box.addButton(tr('delete'), QMessageBox.ButtonRole.YesRole)
+        cancel_btn = box.addButton(tr('cancel'), QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(cancel_btn)
+        box.setEscapeButton(cancel_btn)
+        self.style_dialog(box)
+        box.adjustSize()
+        cancel_btn.setFocus()
+        box.raise_()
+        box.activateWindow()
+
+        box.exec()
+        if hasattr(self, 'refresh_window_frame'):
+            self.refresh_window_frame()
+        return box.clickedButton() is delete_btn
+
     def delete_playlist_item(self, item):
         path = item.data(Qt.ItemDataRole.UserRole)
         log_debug(f"delete_playlist_item entered. path: {path}")
@@ -235,20 +260,8 @@ class PlaylistCrudMixin:
             log_debug(f"delete_playlist_item returning early. path exists: {os.path.exists(path) if path else False}")
             return
 
-        from PyQt6.QtWidgets import QMessageBox
-        box = QMessageBox(self)
-        self.style_dialog(box)
-        box.setWindowTitle(tr('delete_file_confirm_title'))
-        box.setText(tr('delete_file_confirm_msg').format(os.path.basename(path)))
-        box.setIcon(QMessageBox.Icon.Question)
-        delete_btn = box.addButton(tr('delete'), QMessageBox.ButtonRole.YesRole)
-        cancel_btn = box.addButton(tr('cancel'), QMessageBox.ButtonRole.NoRole)
-        box.setDefaultButton(cancel_btn)
-        
-        box.exec()
-        if hasattr(self, 'refresh_window_frame'):
-            self.refresh_window_frame()
-        if box.clickedButton() != delete_btn:
+        msg = tr('delete_file_confirm_msg').format(os.path.basename(path))
+        if not self._confirm_physical_delete(msg):
             log_debug("Delete cancelled in QMessageBox.")
             return
 
@@ -411,20 +424,7 @@ class PlaylistCrudMixin:
 
         msg = tr('delete_multiple_confirm_msg').format(count=count, file_list=file_names)
 
-        from PyQt6.QtWidgets import QMessageBox
-        box = QMessageBox(self)
-        self.style_dialog(box)
-        box.setWindowTitle(tr('delete_file_confirm_title'))
-        box.setText(msg)
-        box.setIcon(QMessageBox.Icon.Question)
-        delete_btn = box.addButton(tr('delete'), QMessageBox.ButtonRole.YesRole)
-        cancel_btn = box.addButton(tr('cancel'), QMessageBox.ButtonRole.NoRole)
-        box.setDefaultButton(cancel_btn)
-
-        box.exec()
-        if hasattr(self, 'refresh_window_frame'):
-            self.refresh_window_frame()
-        if box.clickedButton() != delete_btn:
+        if not self._confirm_physical_delete(msg):
             log_debug("Bulk delete confirmation cancelled by user.")
             return
 

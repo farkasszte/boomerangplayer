@@ -95,10 +95,28 @@ def main():
     # Enable High DPI scaling and prevent child winId() calls from forcing native HWND siblings on top-level windows
     QApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
     QApplication.setAttribute(Qt.ApplicationAttribute.AA_DontCreateNativeWidgetSiblings, True)
+
+    if sys.platform == 'win32':
+        try:
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("BoomerangPlayer.VideoPlayer.5")
+        except Exception:
+            pass
     
     app = QApplication(sys.argv)
     app.setAttribute(Qt.ApplicationAttribute.AA_DontCreateNativeWidgetSiblings, True)
     app.setApplicationName("Boomerang Player")
+
+    try:
+        from PyQt6.QtGui import QIcon
+        from utils import get_resource_path
+        icon_path = get_resource_path("resources/app_icon.ico")
+        if not os.path.exists(icon_path):
+            icon_path = get_resource_path("resources/app_icon.png")
+        if os.path.exists(icon_path):
+            app.setWindowIcon(QIcon(icon_path))
+    except Exception:
+        pass
     
     # Raise Qt's internal QImage allocation limit (default 256 MB) to prevent
     # "Rejecting image as it exceeds the current allocation limit" errors on

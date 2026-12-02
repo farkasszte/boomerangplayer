@@ -63,6 +63,21 @@ class PlaybackMixin(PlaybackMixinBase):
         self._toggle_playback(False)
 
     def _toggle_playback(self, target_forward):
+        if not getattr(self, 'currentFilePath', None) and hasattr(self, 'playlistList') and self.playlistList.count() > 0:
+            target = self.playlistList.currentItem()
+            if target is None:
+                selected = self.playlistList.selectedItems()
+                target = selected[0] if selected else self.playlistList.item(0)
+            if target is not None:
+                file_path = target.data(Qt.ItemDataRole.UserRole)
+                if file_path:
+                    self.playlistList.setCurrentItem(target)
+                    target.setSelected(True)
+                    self.autoplay_next = True
+                    self._autoplay_direction = target_forward
+                    self.load_video(file_path)
+                    return
+
         if self.is_playing:
             if self.isForward == target_forward:
                 self.stop_playback()
