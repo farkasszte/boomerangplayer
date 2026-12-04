@@ -110,8 +110,8 @@ class FullscreenUIMixin:
                 if hasattr(self, 'view') and hasattr(self, 'pixmapItem') and self.pixmapItem:
                     if not self.pixmapItem.pixmap().isNull():
                         if getattr(self, 'zoomLevel', 1.0) == 1.0:
-                            self.view.fitInView(self.pixmapItem, Qt.AspectRatioMode.KeepAspectRatio)
-                            logger.debug(f"[DEBUG _refresh_fs] fitInView done, viewport now={self.view.viewport().width()}x{self.view.viewport().height()}")
+                            self.fit_view_to_frame()
+                            logger.debug(f"[DEBUG _refresh_fs] fit done, viewport now={self.view.viewport().width()}x{self.view.viewport().height()}")
                 # Re-raise title bar and controlsCard above everything
                 if hasattr(self, 'titleBar'):
                     self.titleBar.raise_()

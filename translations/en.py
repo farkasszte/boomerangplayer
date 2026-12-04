@@ -192,6 +192,7 @@ TRANSLATIONS_EN = {
     'tip_zoom_to_loop': 'Zoom timeline to the active loop segment',
     'tip_zoom_to_window': 'Zoom timeline to a window around the current frame',
     'tip_reset_zoom_window': 'Recalibrate zoom window anchor to current frame',
+    'tip_reset_zoom': 'Reset zoom to 100% (Fit)',
     'tip_loop_mode': 'Select video looping mode',
     'tip_save_loop': 'Save active loop segment to file',
     'tip_save_frame': 'Save current frame as image',
@@ -270,6 +271,7 @@ TRANSLATIONS_EN = {
     'act_prev_frame': 'Prev Frame',
     'act_toggle_mute': 'Toggle Mute',
     'act_full_screen': 'Toggle full screen',
+    'act_reset_zoom': 'Reset zoom',
     'act_sub_delay_minus': 'Decrease subtitle delay',
     'act_sub_delay_plus': 'Increase subtitle delay',
     'rename': 'Rename',
@@ -396,5 +398,16 @@ TRANSLATIONS_EN = {
     'skin_delete_success': 'Skin deleted successfully.',
     'import_success': 'Skin(s) imported successfully!',
     'invalid_skin_file': 'The selected file is not a valid skin file.',
-    'confirm_delete': 'Are you sure you want to delete this skin?'
+    'confirm_delete': 'Are you sure you want to delete this skin?',
+
+    # Subtitle style section / shortcuts / errors
+    'style_title': 'Appearance',
+    'shortcut_none': 'None',
+    'key_space': 'Space',
+    'key_left': 'Left',
+    'key_right': 'Right',
+    'key_up': 'Up',
+    'key_down': 'Down',
+    'invalid_motion_jpg': 'This is not a valid Motion JPG file.',
+    'export_photo_failed': 'Failed to export photo: '
 }

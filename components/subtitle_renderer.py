@@ -28,6 +28,21 @@ class SubtitleRenderer:
         return bg_map.get(name_or_hex, (0, 0, 0))
     
     @staticmethod
+    def _horizontal_area(win: Any, viewport_w: int):
+        """Horizontal band (x, width) left free by the fullscreen sidebars."""
+        left = 0
+        right = 0
+        getter = getattr(win, '_fullscreen_side_insets', None)
+        if callable(getter):
+            try:
+                left, right = getter()
+            except Exception:
+                left, right = 0, 0
+        left = max(0, min(int(left), viewport_w))
+        right = max(0, min(int(right), viewport_w - left))
+        return left, max(200, viewport_w - left - right)
+
+    @staticmethod
     def draw_subtitles(painter: QPainter, active_text: str, viewport_w: int, viewport_h: int, win: Any) -> None:
         painter.save()
         # Reset transform to paint in viewport (pixel) coordinates
@@ -40,8 +55,11 @@ class SubtitleRenderer:
         font.setBold(True)
         painter.setFont(font)
 
+        # Keep the subtitles centred on the frame, not under a fullscreen sidebar
+        area_x, area_w = SubtitleRenderer._horizontal_area(win, viewport_w)
+
         # Define maximum width for subtitle block
-        max_allowed_w = max(200, int(viewport_w * 0.85))
+        max_allowed_w = max(200, int(area_w * 0.85))
         
         # We start with a large temporary rectangle to measure the wrapped text height
         temp_rect = QRectF(0, 0, max_allowed_w, 10000)
@@ -60,10 +78,10 @@ class SubtitleRenderer:
         block_w = text_w + padding_h * 2
         block_h = text_h + padding_v * 2
 
-        # Center horizontally, with horizontal offset
+        # Center horizontally, with horizontal offset (as percentage of the free band)
         h_offset = win.config.get('subtitle_h_offset', 0)
-        h_offset_px = int(viewport_w * (h_offset / 100.0))
-        block_x = (viewport_w - block_w) / 2.0 + h_offset_px
+        h_offset_px = int(area_w * (h_offset / 100.0))
+        block_x = area_x + (area_w - block_w) / 2.0 + h_offset_px
         
         # Vertical offset from bottom
         v_offset = win.config.get('subtitle_v_offset', 5)

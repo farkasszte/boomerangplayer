@@ -360,6 +360,11 @@ class UIMixin(
                 self.titleBar.raise_()
             if hasattr(self, 'controlsCard') and not self.controlsCard.isHidden():
                 self.controlsCard.raise_()
+
+            # Overlays changed size/visibility: refit the frame into the free area
+            # so the title bar and controls card never cut it off.
+            if getattr(self, 'zoomLevel', 1.0) == 1.0 and hasattr(self, 'fit_view_to_frame'):
+                self.fit_view_to_frame()
         else:
             # Restore to mainSplitter in original index order
             for name, container, side, original_idx in sidebars:

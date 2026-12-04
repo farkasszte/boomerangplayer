@@ -325,7 +325,10 @@ class ControlsCardUIMixin:
                 
                 self.setCursor(Qt.CursorShape.BlankCursor)
                 self.view.setCursor(Qt.CursorShape.BlankCursor)
-                
+
+            # No refit here: the title bar and controls card only overlay the
+            # frame while visible, so hiding them must not resize it.
+
             if hasattr(self, 'update_sidebar_margins'):
                 self.update_sidebar_margins()
 

@@ -265,6 +265,8 @@ class GlobalSettingsLocaleManagerMixin:
         if hasattr(self, 'invertButton') and self.invertButton:
             self.invertButton.setToolTip(tr('tip_invert'))
         
+        if hasattr(self, 'zoomResetBtn') and self.zoomResetBtn:
+            self.zoomResetBtn.setToolTip(tr('tip_reset_zoom'))
         if hasattr(self, 'zoomToLoopToggle') and self.zoomToLoopToggle:
             self.zoomToLoopToggle.setToolTip(tr('tip_zoom_to_loop'))
         if hasattr(self, 'zoomToWindowToggle') and self.zoomToWindowToggle:
@@ -382,6 +384,43 @@ class GlobalSettingsLocaleManagerMixin:
         
         self.syncFrameButton.setToolTip(tr('tip_sync_frame'))
 
+        # Panels that used to be built inline: keep them in sync with the language
+        for attr, key in (
+            ('toggleImageAdjustButton', 'image_adjustments'),
+            ('toggleSubtitlePanelButton', 'subtitles'),
+            ('toggleAudioButton', 'audio_settings'),
+            ('playBackwardButton', 'tip_play_backward'),
+        ):
+            widget = getattr(self, attr, None)
+            if widget is not None:
+                widget.setToolTip(tr(key))
+
+        if hasattr(self, 'chunkLabel'):
+            self.chunkLabel.setText(tr('prefetch_chunk_size'))
+        if hasattr(self, 'chunkCombo') and self.chunkCombo.count() >= 4:
+            for i, key in enumerate(('chunk_full', 'chunk_half', 'chunk_quarter', 'chunk_sixth')):
+                self.chunkCombo.setItemText(i, tr(key))
+        if hasattr(self, 'qvLabel'):
+            self.qvLabel.setText(tr('mjpeg_quality'))
+        if hasattr(self, 'qvSlider'):
+            self.qvSlider.setToolTip(tr('tip_mjpeg_quality'))
+        if hasattr(self, 'advancePlaylistLabel'):
+            self.advancePlaylistLabel.setText(tr('advance_playlist_after_loop'))
+        if hasattr(self, 'advancePlaylistToggle') and self.advancePlaylistToggle:
+            self.advancePlaylistToggle.setOnText(tr('on'))
+            self.advancePlaylistToggle.setOffText(tr('off'))
+            self.advancePlaylistToggle.setToolTip(tr('tip_advance_playlist_after_loop'))
+        if hasattr(self, 'loopCountLabel'):
+            self.loopCountLabel.setText(tr('advance_playlist_loop_count'))
+        for attr in ('loopCountSpin', 'loopCountSlider'):
+            widget = getattr(self, attr, None)
+            if widget is not None:
+                widget.setToolTip(tr('tip_advance_playlist_loop_count'))
+        if hasattr(self, 'audioTrackLabel'):
+            self.audioTrackLabel.setText(tr('audio_track_label'))
+        if hasattr(self, 'audioPresetLabel'):
+            self.audioPresetLabel.setText(tr('audio_eq_preset'))
+
         
         self.globalSettingsTitle.setText(tr('settings'))
         
@@ -454,7 +493,7 @@ class GlobalSettingsLocaleManagerMixin:
                     self.subTrackCombo.setItemText(i, tr('load_subtitle_file'))
                     break
         if hasattr(self, 'styleTitleLabel'):
-            self.styleTitleLabel.setText(tr('drawing_settings'))
+            self.styleTitleLabel.setText(tr('style_title'))
         if hasattr(self, 'timingTitleLabel'):
             self.timingTitleLabel.setText(tr('sync_title'))
         if hasattr(self, 'trackLabel'):

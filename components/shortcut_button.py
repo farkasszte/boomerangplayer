@@ -1,8 +1,19 @@
 from PyQt6.QtCore import Qt, pyqtSignal
 from qfluentwidgets import PushButton
 
+from translations import tr
+
 class ShortcutButton(PushButton):
     keyChanged = pyqtSignal(int)
+
+    # Keys whose Qt name is English and has a Hungarian equivalent
+    _KEY_NAME_KEYS = {
+        int(Qt.Key.Key_Space): 'key_space',
+        int(Qt.Key.Key_Left): 'key_left',
+        int(Qt.Key.Key_Right): 'key_right',
+        int(Qt.Key.Key_Up): 'key_up',
+        int(Qt.Key.Key_Down): 'key_down',
+    }
     
     def __init__(self, key_code, parent=None):
         super().__init__(parent)
@@ -16,11 +27,16 @@ class ShortcutButton(PushButton):
         if self.is_recording:
             self.setText("...")
         else:
+            name_key = self._KEY_NAME_KEYS.get(int(self.key_code))
+            if name_key:
+                self.setText(tr(name_key))
+                return
             try:
                 from PyQt6.QtGui import QKeySequence
-                self.setText(QKeySequence(self.key_code).toString())
+                text = QKeySequence(self.key_code).toString() if self.key_code else ""
+                self.setText(text or tr('shortcut_none'))
             except Exception:
-                self.setText("None")
+                self.setText(tr('shortcut_none'))
             
     def start_recording(self):
         self.is_recording = True

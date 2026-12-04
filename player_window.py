@@ -184,6 +184,8 @@ class PlayerWindow(
         self.shortcuts = self.config.get('shortcuts', {})
         if 'act_full_screen' not in self.shortcuts:
             self.shortcuts['act_full_screen'] = int(Qt.Key.Key_F)
+        if 'reset_zoom' not in self.shortcuts:
+            self.shortcuts['reset_zoom'] = int(Qt.Key.Key_R)
 
         # ---- Build UI (UIMixin) ----------------------------------------
         self.init_ui()

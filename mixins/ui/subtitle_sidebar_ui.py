@@ -80,7 +80,7 @@ class SubtitleSidebarUIMixin:
         self.subtitleInnerLayout.addWidget(hline1)
 
         # Style Section Header
-        self.styleTitleLabel = CaptionLabel(tr('drawing_settings')) # reuse translations or define general style
+        self.styleTitleLabel = CaptionLabel(tr('style_title'))
         self.styleTitleLabel.setStyleSheet(f"font-weight: bold; color: {t['sec_fg']};")
         self.subtitleInnerLayout.addWidget(self.styleTitleLabel)
 

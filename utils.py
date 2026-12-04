@@ -6,7 +6,7 @@ import logging
 import copy
 from PyQt6.QtCore import Qt
 
-VERSION = "5.1"
+VERSION = "5.2"
 logger = logging.getLogger("BoomerangPlayer")
 
 def get_base_path():
@@ -238,6 +238,7 @@ DEFAULT_CONFIG = {
         'prev_frame': Qt.Key.Key_Comma,
         'toggle_mute': Qt.Key.Key_M,
         'act_full_screen': Qt.Key.Key_F,
+        'reset_zoom': Qt.Key.Key_R,
         'sub_delay_minus': Qt.Key.Key_BracketLeft,
         'sub_delay_plus': Qt.Key.Key_BracketRight
     },

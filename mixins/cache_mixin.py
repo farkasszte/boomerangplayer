@@ -7,7 +7,7 @@ import logging
 import tempfile
 import shutil
 from PyQt6.QtGui import QImage, QPixmap
-from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtCore import QTimer
 from utils import safe_rmtree, mark_temp_dir_owner
 
 logger = logging.getLogger("BoomerangPlayer")
@@ -74,8 +74,8 @@ class CacheMixin(CacheMixinBase):
             logger.debug("[DEBUG _deferred_fit] viewport zero, retrying in 200ms")
             QTimer.singleShot(200, self._deferred_fit_in_view)
             return
-        self.view.fitInView(self.pixmapItem, Qt.AspectRatioMode.KeepAspectRatio)
-        logger.debug(f"[DEBUG _deferred_fit] fitInView done, view viewport now={self.view.viewport().width()}x{self.view.viewport().height()}")
+        self.fit_view_to_frame()
+        logger.debug(f"[DEBUG _deferred_fit] fit_view_to_frame done, view viewport now={self.view.viewport().width()}x{self.view.viewport().height()}")
         if hasattr(self, 'titleBar') and self.titleBar.isVisible():
             self.titleBar.raise_()
         if hasattr(self, 'controlsCard') and self.controlsCard.isVisible():

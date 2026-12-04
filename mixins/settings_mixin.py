@@ -190,6 +190,24 @@ class SettingsMixin(SettingsMixinBase):
         zoomGroup.setSpacing(5)
         zoomHeader = QHBoxLayout()
         self.zoomLabel = CaptionLabel(tr('zoom'))
+        self.zoomResetBtn = ToolButton(FluentIcon.SYNC, self.settingsContainer)
+        self.zoomResetBtn.setFixedSize(24, 24)
+        self.zoomResetBtn.setToolTip(tr('tip_reset_zoom'))
+        self.zoomResetBtn.setStyleSheet("""
+            ToolButton {
+                background: transparent;
+                border: none;
+                border-radius: 4px;
+            }
+            ToolButton:hover {
+                background: rgba(255, 255, 255, 0.08);
+            }
+            ToolButton:pressed {
+                background: rgba(255, 255, 255, 0.04);
+            }
+        """)
+        if hasattr(self, 'reset_zoom'):
+            self.zoomResetBtn.clicked.connect(self.reset_zoom)
         self.zoomValueLabel = QSpinBox()
         self.zoomValueLabel.setRange(100, 1000)
         self.zoomValueLabel.setValue(100)
@@ -198,6 +216,7 @@ class SettingsMixin(SettingsMixinBase):
         self.zoomValueLabel.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
         zoomHeader.addWidget(self.zoomLabel)
         zoomHeader.addStretch(1)
+        zoomHeader.addWidget(self.zoomResetBtn)
         zoomHeader.addWidget(self.zoomValueLabel)
         zoomGroup.addLayout(zoomHeader)
 
@@ -223,12 +242,17 @@ class SettingsMixin(SettingsMixinBase):
             # Apply zoom transform
             self.zoomLevel = rounded_val / 100.0
             if hasattr(self, 'view') and self.view is not None:
-                from PyQt6.QtWidgets import QGraphicsView
-                factor = self.zoomLevel / self.view.zoomLevel
-                self.view.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorViewCenter)
-                self.view.scale(factor, factor)
-                self.view.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
-                self.view.zoomLevel = self.zoomLevel
+                if rounded_val == 100 and hasattr(self, 'fit_view_to_frame'):
+                    # 100% means "fit": re-centre the frame in the area left
+                    # free by the fullscreen overlays (title bar / controls).
+                    self.fit_view_to_frame()
+                else:
+                    from PyQt6.QtWidgets import QGraphicsView
+                    factor = self.zoomLevel / self.view.zoomLevel
+                    self.view.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorViewCenter)
+                    self.view.scale(factor, factor)
+                    self.view.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
+                    self.view.zoomLevel = self.zoomLevel
 
         self.zoomSlider.valueChanged.connect(update_zoom_val)
         self.zoomValueLabel.valueChanged.connect(update_zoom_val)

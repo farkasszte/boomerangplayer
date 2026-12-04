@@ -262,7 +262,14 @@ class ZoomView(ZoomViewDrawingMixin, DrawingEraserMixin, QGraphicsView):
         
         # Re-enable anchor for other interactions
         self.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
-        
+
+        # Zoomed back out to 100%: snap to an exact fit so the fullscreen
+        # overlays (title bar / controls card) cannot clip the frame edges.
+        if self.zoomLevel == 1.0:
+            win = self.window()
+            if hasattr(win, 'fit_view_to_frame'):
+                win.fit_view_to_frame()
+
         self.zoomChanged.emit(self.zoomLevel)
         
         # Update cursor preview position immediately

@@ -44,7 +44,7 @@ class GlobalSettingsAudioManagerMixin:
                     )
         except Exception as e:
             
-            menu.addAction(f"Error: {e}").setEnabled(False)
+            menu.addAction(f"{tr('error')}: {e}").setEnabled(False)
 
         
         pos = self.gsAudioBtn.mapToGlobal(QPoint(0, self.gsAudioBtn.height()))

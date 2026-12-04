@@ -193,6 +193,7 @@ TRANSLATIONS_HU = {
     'tip_zoom_to_loop': 'Navigációs sáv nagyítása az aktív hurok szegmensre',
     'tip_zoom_to_window': 'Navigációs sáv nagyítása az aktuális képkocka körüli ablakra',
     'tip_reset_zoom_window': 'Ablak horgonyának újrakalibrálása az aktuális képkockára',
+    'tip_reset_zoom': 'Nagyítás visszaállítása 100%-ra (Illesztés)',
     'tip_loop_mode': 'Videó ismétlési mód kiválasztása',
     'tip_save_loop': 'Aktuális hurokszakasz mentése fájlba',
     'tip_save_frame': 'Aktuális képkocka mentése képként',
@@ -271,6 +272,7 @@ TRANSLATIONS_HU = {
     'act_prev_frame': 'Előző képkocka',
     'act_toggle_mute': 'Némítás ki/be',
     'act_full_screen': 'Teljes képernyő ki/be',
+    'act_reset_zoom': 'Nagyítás alaphelyzetbe',
     'act_sub_delay_minus': 'Felirat késleltetés csökkentése',
     'act_sub_delay_plus': 'Felirat késleltetés növelése',
     'rename': 'Átnevezés',
@@ -396,5 +398,16 @@ TRANSLATIONS_HU = {
     'skin_delete_success': 'Felület sikeresen törölve.',
     'import_success': 'Színek sikeresen importálva!',
     'invalid_skin_file': 'A kiválasztott fájl nem érvényes felület fájl.',
-    'confirm_delete': 'Biztosan törölni szeretnéd ezt a felületet?'
+    'confirm_delete': 'Biztosan törölni szeretnéd ezt a felületet?',
+
+    # Felirat stílus szakasz / gyorsbillentyűk / hibák
+    'style_title': 'Megjelenés',
+    'shortcut_none': 'Nincs',
+    'key_space': 'Szóköz',
+    'key_left': 'Balra',
+    'key_right': 'Jobbra',
+    'key_up': 'Fel',
+    'key_down': 'Le',
+    'invalid_motion_jpg': 'Ez nem érvényes Motion JPG fájl.',
+    'export_photo_failed': 'A fotó exportálása sikertelen: '
 }

@@ -25,6 +25,7 @@ class ShortcutUIMixin:
             'prev_frame': lambda: self.step_frame(-1),
             'toggle_mute': self.toggle_mute,
             'act_full_screen': self.toggle_full_screen,
+            'reset_zoom': self.reset_zoom,
             'sub_delay_minus': lambda: self.adjust_subtitle_delay(-100) if hasattr(self, 'adjust_subtitle_delay') else None,
             'sub_delay_plus': lambda: self.adjust_subtitle_delay(100) if hasattr(self, 'adjust_subtitle_delay') else None
         }

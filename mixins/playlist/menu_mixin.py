@@ -196,7 +196,7 @@ class PlaylistMenuMixin:
 
         offset = get_embedded_video_offset(filePath)
         if offset is None:
-            QMessageBox.warning(self, tr('warning') or "Warning", "This is not a valid Motion JPG file.")
+            QMessageBox.warning(self, tr('warning') or "Warning", tr('invalid_motion_jpg'))
             return
 
         # Prepare default filename: original name + _photo.jpg
@@ -217,7 +217,7 @@ class PlaylistMenuMixin:
                 with open(save_path, 'wb') as f:
                     f.write(data)
             except Exception as e:
-                QMessageBox.critical(self, tr('error') or "Error", f"Failed to export photo: {e}")
+                QMessageBox.critical(self, tr('error') or "Error", tr('export_photo_failed') + str(e))
 
     def export_motion_jpg_video(self, item):
         from PyQt6.QtWidgets import QFileDialog, QMessageBox
@@ -230,7 +230,7 @@ class PlaylistMenuMixin:
 
         offset = get_embedded_video_offset(filePath)
         if offset is None:
-            QMessageBox.warning(self, tr('warning') or "Warning", "This is not a valid Motion JPG file.")
+            QMessageBox.warning(self, tr('warning') or "Warning", tr('invalid_motion_jpg'))
             return
 
         # Prepare default filename: original name + _video.mp4

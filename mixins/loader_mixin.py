@@ -488,9 +488,12 @@ class LoaderMixin(LoaderMixinBase):
         self.update_zoom(val)
         
         if hasattr(self, 'view') and self.view:
-            if center_x is not None and center_y is not None:
-                self.view.centerOn(QPointF(center_x, center_y))
-            elif hasattr(self, 'pixmapItem') and self.pixmapItem:
-                self.view.centerOn(self.pixmapItem.boundingRect().center())
+            # At 100% the frame must sit in the area left free by the fullscreen
+            # overlays, so a saved pan position must not override the fit.
+            if getattr(self, 'zoomLevel', 1.0) > 1.0:
+                if center_x is not None and center_y is not None:
+                    self.view.centerOn(QPointF(center_x, center_y))
+                elif hasattr(self, 'pixmapItem') and self.pixmapItem:
+                    self.view.centerOn(self.pixmapItem.boundingRect().center())
             
         self.is_loading_video = False

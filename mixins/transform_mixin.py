@@ -3,7 +3,7 @@ TransformMixin — zoom, mirror, rotate, apply_transformations, resize.
 """
 
 import logging
-from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtCore import Qt, QTimer, QPointF
 from PyQt6.QtWidgets import QGraphicsView
 from PyQt6.QtGui import QTransform
 
@@ -44,6 +44,10 @@ class TransformMixin(TransformMixinBase):
         if snapped != value:
             self.zoomSlider.setValue(snapped)
             return
+        if snapped == 100:
+            # 100% means "fit": also keeps the frame clear of the fullscreen overlays
+            self.fit_view_to_frame()
+            return
         self.zoomLevel = snapped / 100.0
         factor = self.zoomLevel / self.view.zoomLevel
 
@@ -52,10 +56,7 @@ class TransformMixin(TransformMixinBase):
         self.view.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
 
         self.view.zoomLevel = self.zoomLevel
-        if hasattr(self, 'zoomValueLabel') and self.zoomValueLabel:
-            self.zoomValueLabel.blockSignals(True)
-            self.zoomValueLabel.setValue(snapped)
-            self.zoomValueLabel.blockSignals(False)
+        self.sync_zoom_ui(self.zoomLevel)
 
     def sync_zoom_ui(self, zoom_level):
         self.zoomLevel = zoom_level
@@ -72,6 +73,24 @@ class TransformMixin(TransformMixinBase):
             self.zoomValueLabel.setValue(val)
             self.zoomValueLabel.blockSignals(False)
         self.zoomSlider.update()
+
+    def reset_zoom(self):
+        """Reset video zoom and pan back to 100% (fit cleanly in the viewport)."""
+        has_frame = (
+            hasattr(self, 'pixmapItem') and self.pixmapItem is not None
+            and not self.pixmapItem.pixmap().isNull()
+        )
+        if has_frame:
+            self.fit_view_to_frame()
+        else:
+            if hasattr(self, 'view') and self.view is not None:
+                self.view.resetTransform()
+                self.view.zoomLevel = 1.0
+            if hasattr(self, 'zoomSlider') and self.zoomSlider is not None:
+                self.sync_zoom_ui(1.0)
+            else:
+                self.zoomLevel = 1.0
+        self.update_loading_overlay_geometry()
 
     # ------------------------------------------------------------------ #
     # Mirror / rotate                                                      #
@@ -107,6 +126,108 @@ class TransformMixin(TransformMixinBase):
     # ------------------------------------------------------------------ #
     # Core transform application                                           #
     # ------------------------------------------------------------------ #
+
+    _FULLSCREEN_SIDEBARS = (
+        ('globalSettingsContainer', 'global_settings', 'left'),
+        ('settingsContainer', 'settings', 'left'),
+        ('imageAdjContainer', 'image_adj', 'left'),
+        ('subtitleContainer', 'subtitle', 'left'),
+        ('audioContainer', 'audio', 'right'),
+        ('playlistContainer', 'playlist', 'right'),
+        ('drawingContainer', 'drawing', 'right'),
+    )
+
+    def _fullscreen_side_insets(self):
+        """Width of the fullscreen sidebar overlays: (left, right) in viewport px.
+
+        The title bar and the controls card are deliberately NOT reserved: they
+        auto-hide after 3 seconds, so reserving them would resize the frame on
+        every show/hide. They may cover the frame until they disappear. The
+        sidebars are a persistent user choice, so the frame is fitted next to
+        them — also while they are momentarily hidden by the controls auto-hide
+        (their width stays reserved, so the frame does not jump).
+        """
+        if not getattr(self, 'is_full_screen', False) or not getattr(self, 'view', None):
+            return 0, 0
+        vw = self.view.viewport().width()
+        if vw <= 0:
+            return 0, 0
+
+        pending = getattr(self, 'sidebars_hidden_by_controls', None)
+        left = 0
+        right = 0
+        for attr, key, side in self._FULLSCREEN_SIDEBARS:
+            container = getattr(self, attr, None)
+            # Only overlays (children of the window) can cover the viewport
+            if container is None or container.parent() is not self:
+                continue
+            if pending is not None and key in pending:
+                visible = pending[key]
+            else:
+                visible = not container.isHidden()
+            if not visible:
+                continue
+            width = min(container.width(), vw)
+            if side == 'left':
+                left += width
+            else:
+                right += width
+
+        # Degenerate case (panels cover the whole view): fall back to full width
+        if left + right >= vw:
+            return 0, 0
+        return left, right
+
+    def fit_view_to_frame(self):
+        """Fit the frame into the part of the viewport left free by the sidebars.
+
+        QGraphicsView.fitInView() always fits the whole viewport (leaving a 2px
+        margin) and ignores the fullscreen overlays, so the sidebars covered the
+        left/right edge of the frame. This scales the frame to the free band,
+        centres it there and snaps it to whole device pixels.
+        """
+        if not getattr(self, 'view', None) or not getattr(self, 'pixmapItem', None):
+            return
+        pix = self.pixmapItem.pixmap()
+        if pix.isNull():
+            return
+        item_rect = self.pixmapItem.sceneBoundingRect()
+        if item_rect.isEmpty():
+            return
+
+        vw = self.view.viewport().width()
+        vh = self.view.viewport().height()
+        if vw <= 0 or vh <= 0:
+            return
+
+        left, right = self._fullscreen_side_insets()
+        avail_w = max(1, vw - left - right)
+        scale = min(avail_w / item_rect.width(), vh / item_rect.height())
+
+        # Keep the scene large around the frame, otherwise centreOn() below is
+        # clamped to the scene bounds and the frame drifts off-centre.
+        max_dim = max(item_rect.width(), item_rect.height()) * 2
+        self.view.setSceneRect(-max_dim, -max_dim, max_dim * 4, max_dim * 4)
+
+        # Snap the displayed size to whole device pixels: fractional edges both
+        # blur the frame and let sub-pixel rounding eat into the free band.
+        dw = max(1, min(avail_w, int(item_rect.width() * scale)))
+        dh = max(1, min(vh, int(item_rect.height() * scale)))
+        scale = min(dw / item_rect.width(), dh / item_rect.height())
+
+        self.view.resetTransform()
+        self.view.scale(scale, scale)
+        # Put the frame centre in the middle of the free band next to the sidebars.
+        target_left = left + (avail_w - dw) // 2
+        dx = (vw / 2.0 - (target_left + dw / 2.0)) / scale
+        self.view.centerOn(item_rect.center() + QPointF(dx, 0.0))
+
+        self.view.zoomLevel = 1.0
+        if hasattr(self, 'zoomSlider') and self.zoomSlider is not None:
+            self.sync_zoom_ui(1.0)
+
+        logger.debug(f"[fit_view_to_frame] viewport={vw}x{vh}, insets={left}/{right}, "
+                     f"item={item_rect.width():.0f}x{item_rect.height():.0f}, scale={scale:.4f}")
 
     def apply_transformations(self, fit=False):
         if not hasattr(self, 'pixmapItem') or self.pixmapItem is None:
@@ -147,12 +268,7 @@ class TransformMixin(TransformMixinBase):
                 self.view.setSceneRect(-max_dim, -max_dim, max_dim * 4, max_dim * 4)
 
             if fit:
-                vw = self.view.viewport().width()
-                vh = self.view.viewport().height()
-                logger.debug(f"[DEBUG apply_transformations] fit=True, is_fullscreen={getattr(self, 'is_full_screen', False)}, viewport={vw}x{vh}, pixmap={pix.width()}x{pix.height()}")
-                self.view.fitInView(self.pixmapItem, Qt.AspectRatioMode.KeepAspectRatio)
-                self.view.zoomLevel = 1.0
-                self.sync_zoom_ui(1.0)
+                self.fit_view_to_frame()
 
             self.update_loading_overlay_geometry()
 
@@ -207,7 +323,4 @@ class TransformMixin(TransformMixinBase):
                 and not self.pixmapItem.pixmap().isNull()
                 and self.view
                 and getattr(self, 'zoomLevel', 1.0) == 1.0):
-            vw = self.view.viewport().width()
-            vh = self.view.viewport().height()
-            logger.debug(f"[DEBUG _do_fit_in_view] viewport={vw}x{vh}, pixmap={self.pixmapItem.pixmap().width()}x{self.pixmapItem.pixmap().height()}")
-            self.view.fitInView(self.pixmapItem, Qt.AspectRatioMode.KeepAspectRatio)
+            self.fit_view_to_frame()

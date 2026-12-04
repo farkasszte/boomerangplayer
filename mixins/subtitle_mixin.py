@@ -198,7 +198,14 @@ class SubtitleMixin:
             
         view_w = self.view.width()
         view_h = self.view.height()
-        
+
+        # Keep the subtitle centred on the frame, not under a fullscreen sidebar
+        area_x, area_w = 0, view_w
+        if hasattr(self, '_fullscreen_side_insets'):
+            left, right = self._fullscreen_side_insets()
+            area_x = max(0, min(left, view_w))
+            area_w = max(200, view_w - area_x - max(0, right))
+
         text = self.subtitleLabel.text()
         if not text:
             return
@@ -216,8 +223,8 @@ class SubtitleMixin:
         # Add padding (16px left + 16px right = 32px) and a safety margin
         text_w = max_line_w + 32 + 10
         
-        # Maximum allowed width is 85% of the screen width
-        max_allowed_w = max(200, int(view_w * 0.85))
+        # Maximum allowed width is 85% of the free horizontal band
+        max_allowed_w = max(200, int(area_w * 0.85))
         
         # Limit the label width to max_allowed_w (which triggers wrapping if exceeded)
         target_w = min(text_w, max_allowed_w)
@@ -231,10 +238,10 @@ class SubtitleMixin:
         lbl_w = self.subtitleLabel.width()
         lbl_h = self.subtitleLabel.height()
         
-        # Center horizontally, with horizontal offset (as percentage of view width)
+        # Center horizontally within the free band, with horizontal offset
         h_offset = self.config.get('subtitle_h_offset', 0)
-        h_offset_px = int(view_w * (h_offset / 100.0))
-        x = (view_w - lbl_w) // 2 + h_offset_px
+        h_offset_px = int(area_w * (h_offset / 100.0))
+        x = area_x + (area_w - lbl_w) // 2 + h_offset_px
         
         # Offset from bottom (as percentage of view height)
         v_offset = self.config.get('subtitle_v_offset', 5)

@@ -45,7 +45,8 @@ class AudioSidebarUIMixin:
         # 1. Audio Track Selector Section
         trackLayout = QVBoxLayout()
         trackLayout.setSpacing(4)
-        trackLayout.addWidget(CaptionLabel(tr('audio_track_label')))
+        self.audioTrackLabel = CaptionLabel(tr('audio_track_label'))
+        trackLayout.addWidget(self.audioTrackLabel)
         
         self.audioTrackCombo = QComboBox()
         self.audioTrackCombo.addItem(tr('default'), 0)
@@ -77,7 +78,8 @@ class AudioSidebarUIMixin:
         # 3. Preset Selector Section
         presetLayout = QVBoxLayout()
         presetLayout.setSpacing(4)
-        presetLayout.addWidget(CaptionLabel(tr('audio_eq_preset')))
+        self.audioPresetLabel = CaptionLabel(tr('audio_eq_preset'))
+        presetLayout.addWidget(self.audioPresetLabel)
         
         self.audioEqPresetCombo = QComboBox()
         presets_list = [

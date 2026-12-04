@@ -161,6 +161,7 @@ class StyleUIMixin:
                 'fullScreenButton': FluentIcon.FULL_SCREEN,
                 'togglePlaylistButton': FluentIcon.MENU,
                 'toggleDrawingButton': FluentIcon.EDIT,
+                'zoomResetBtn': FluentIcon.SYNC,
                 'zoomWindowResetBtn': FluentIcon.SYNC,
             }
             for btn_name, icon in icons_map.items():
@@ -212,20 +213,22 @@ class StyleUIMixin:
                 # Apply SWITCH_STYLE
                 sw.setStyleSheet(s['SWITCH_STYLE'])
 
-        if hasattr(self, 'zoomWindowResetBtn') and self.zoomWindowResetBtn:
-            self.zoomWindowResetBtn.setStyleSheet(f"""
-                ToolButton {{
-                    border: none;
-                    border-radius: 4px;
-                    background: transparent;
-                }}
-                ToolButton:hover {{
-                    background: {bg_hover};
-                }}
-                ToolButton:pressed {{
-                    background: {bg_pressed};
-                }}
-            """)
+        for reset_btn_name in ('zoomResetBtn', 'zoomWindowResetBtn'):
+            btn = getattr(self, reset_btn_name, None)
+            if btn:
+                btn.setStyleSheet(f"""
+                    ToolButton {{
+                        border: none;
+                        border-radius: 4px;
+                        background: transparent;
+                    }}
+                    ToolButton:hover {{
+                        background: {bg_hover};
+                    }}
+                    ToolButton:pressed {{
+                        background: {bg_pressed};
+                    }}
+                """)
 
         # Update Global Settings Trigger buttons
         gs_btns = ['gsLangBtn', 'gsAudioBtn', 'gsSkinsBtn', 'gsShortcutsBtn', 'gsFileInfoBtn', 'gsAboutBtn']

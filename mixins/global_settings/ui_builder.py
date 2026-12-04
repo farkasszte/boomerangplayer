@@ -433,7 +433,7 @@ class GlobalSettingsUiBuilderMixin:
         dialog_btns = getattr(self, 'dialog_shortcut_buttons', None)
         for act in [
             'play_pause', 'smart_mark', 'toggle_loop', 'next_frame', 'prev_frame',
-            'toggle_mute', 'act_full_screen', 'sub_delay_minus', 'sub_delay_plus'
+            'toggle_mute', 'act_full_screen', 'reset_zoom', 'sub_delay_minus', 'sub_delay_plus'
         ]:
             default_key = factories['shortcuts'].get(act, 0)
             self.config['shortcuts'][act] = default_key
@@ -514,6 +514,7 @@ class GlobalSettingsUiBuilderMixin:
             ('prev_frame',   'act_prev_frame'),
             ('toggle_mute',  'act_toggle_mute'),
             ('act_full_screen', 'act_full_screen'),
+            ('reset_zoom',   'act_reset_zoom'),
             ('sub_delay_minus', 'act_sub_delay_minus'),
             ('sub_delay_plus',  'act_sub_delay_plus'),
         ]
