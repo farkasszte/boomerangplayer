@@ -48,3 +48,6 @@ error_log.txt
 .agents/
 graphify-out/
 .graphify_*
+# rust-anything's crate manifest and recording stay in the tree
+!rust/adjustments-rs/rust-anything.json
+!rust/adjustments-rs/recorded-from.json

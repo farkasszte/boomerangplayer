@@ -3,10 +3,10 @@
 
 a = Analysis(
     ['main.py'],
-    pathex=[],
+    pathex=['rust\\adjustments-rs\\python'],
     binaries=[('ffmpeg.exe', '.'), ('ffprobe.exe', '.')],
     datas=[('resources', 'resources')],
-    hiddenimports=[],
+    hiddenimports=['adjustments_rs'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

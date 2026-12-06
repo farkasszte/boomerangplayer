@@ -54,6 +54,16 @@ try:
     if ffprobe_found:
         args.append('--add-binary=ffprobe.exe;.')
 
+    # Bundle the Rust port of the image adjustments (rust/adjustments-rs). Without it the app
+    # still runs: adjustments.py falls back to its numpy implementation.
+    native_path = os.path.join('rust', 'adjustments-rs', 'python')
+    if os.path.exists(os.path.join(native_path, 'adjustments_rs', '_native.pyd')):
+        args.append(f'--paths={native_path}')
+        args.append('--hidden-import=adjustments_rs')
+    else:
+        print('Warning: adjustments_rs is not built; the app will use the Python implementation.')
+        print('Build it with: rust-anything build rust/adjustments-rs')
+
     # Run PyInstaller
     PyInstaller.__main__.run(args)
 
