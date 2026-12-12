@@ -1,7 +1,6 @@
 import os
 import json
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QFileDialog
 from qfluentwidgets import InfoBar, InfoBarPosition
 from translations import tr
 

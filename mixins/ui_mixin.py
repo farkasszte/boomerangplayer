@@ -42,26 +42,6 @@ if TYPE_CHECKING:
 else:
     UIMixinBase = object
 
-class UIMixin(
-    PlaylistSidebarUIMixin,
-    DrawingSidebarUIMixin,
-    ControlsCardUIMixin,
-    StyleUIMixin,
-    ShortcutUIMixin,
-    FullscreenUIMixin,
-    SubtitleSidebarUIMixin,
-    AudioSidebarUIMixin,
-    UIMixinBase
-):
-    if TYPE_CHECKING:
-        stackedWidget: QStackedWidget
-        navigationInterface: NavigationInterface
-        hBoxLayout: QHBoxLayout
-        config: Configuration
-        audioOutput: QAudioOutput
-        pixmapItem: GPUPixmapItem | None
-        update_ui_texts: callable
-
 class PlayerInterface(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -95,6 +75,9 @@ class UIMixin(
         from config import Configuration
         from PyQt6.QtMultimedia import QAudioOutput
         from components import GPUPixmapItem
+        stackedWidget: QStackedWidget
+        navigationInterface: NavigationInterface
+        hBoxLayout: QHBoxLayout
         config: Configuration
         audioOutput: QAudioOutput
         pixmapItem: GPUPixmapItem | None
@@ -165,6 +148,11 @@ class UIMixin(
         self.pixmapItem = GPUPixmapItem()
         self.update_gpu_state()
         self.scene.addItem(self.pixmapItem)
+
+        self.comparePixmapItem = GPUPixmapItem()
+        self.comparePixmapItem.setZValue(1)
+        self.comparePixmapItem.hide()
+        self.scene.addItem(self.comparePixmapItem)
 
         # Loading overlay
         from styles import get_styles

@@ -409,5 +409,22 @@ TRANSLATIONS_EN = {
     'key_up': 'Up',
     'key_down': 'Down',
     'invalid_motion_jpg': 'This is not a valid Motion JPG file.',
-    'export_photo_failed': 'Failed to export photo: '
+    'export_photo_failed': 'Failed to export photo: ',
+
+    # Startup tools, IPC sync channel, and video comparison
+    'ffmpeg_missing_title': 'Media Tools Missing',
+    'ffmpeg_missing_msg': 'Could not find {tools}. Frame extraction, probing, and export may not work until FFmpeg is placed next to the app or on PATH.',
+    'sync_channel': 'Sync channel',
+    'sync_socket_error': 'Network sync socket unavailable ({error}).',
+    'compare_title': 'Video Comparison',
+    'compare_mode': 'Compare mode',
+    'compare_off': 'Off',
+    'compare_side_by_side': 'Side-by-Side',
+    'compare_onion_skin': 'Onion-Skin',
+    'compare_load': 'Load comparison video',
+    'compare_clear': 'Clear comparison',
+    'compare_opacity': 'Overlay opacity',
+    'compare_split': 'Split position',
+    'compare_offset': 'Frame offset',
+    'compare_select_video': 'Select comparison video',
 }

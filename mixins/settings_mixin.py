@@ -103,6 +103,7 @@ class SettingsMixin(SettingsMixinBase):
         self._build_loop_section()
         self._build_markers_section()
         self._build_sync_section()
+        self._build_compare_section()
 
         self.settingsInnerLayout.addStretch(1)
         self.settingsContainer.hide()
@@ -650,6 +651,22 @@ class SettingsMixin(SettingsMixinBase):
         syncLockRow.addWidget(self.lockSyncToggle)
         syncGroup.addLayout(syncLockRow)
 
+        # Sync channel selector (ports 28357..28364)
+        syncChannelRow = QHBoxLayout()
+        self.syncChannelLabel = CaptionLabel(tr('sync_channel'))
+        self.syncChannelCombo = QComboBox()
+        current_port = int(self.config.get('ipc_sync_port', 28357))
+        for ch in range(1, 9):
+            port = 28356 + ch
+            self.syncChannelCombo.addItem(f"#{ch} ({port})", port)
+        ch_idx = max(0, min(7, current_port - 28357))
+        self.syncChannelCombo.setCurrentIndex(ch_idx)
+        self.syncChannelCombo.currentIndexChanged.connect(self._on_sync_channel_changed)
+        syncChannelRow.addWidget(self.syncChannelLabel)
+        syncChannelRow.addStretch(1)
+        syncChannelRow.addWidget(self.syncChannelCombo)
+        syncGroup.addLayout(syncChannelRow)
+
         # Force sync frame button
         self.syncFrameButton = PushButton(tr('sync_frame'))
         self.syncFrameButton.setToolTip(tr('tip_sync_frame'))
@@ -665,6 +682,135 @@ class SettingsMixin(SettingsMixinBase):
         hline_sync.setFrameShape(QFrame.Shape.HLine)
         hline_sync.setFrameShadow(QFrame.Shadow.Sunken)
         self.settingsInnerLayout.addWidget(hline_sync)
+
+    def _build_compare_section(self):
+        compareGroup = QVBoxLayout()
+        compareGroup.setSpacing(8)
+
+        self.compareLabel = CaptionLabel(tr('compare_title'))
+        self.compareLabel.setStyleSheet(f"font-weight: bold; margin-top: 10px; color: {self._color_tokens['sec_fg']};")
+        compareGroup.addWidget(self.compareLabel)
+
+        modeRow = QHBoxLayout()
+        self.compareModeLabel = CaptionLabel(tr('compare_mode'))
+        self.compareModeCombo = QComboBox()
+        self.compareModeCombo.addItems([
+            tr('compare_off'),
+            tr('compare_side_by_side'),
+            tr('compare_onion_skin'),
+        ])
+        self.compareModeCombo.currentIndexChanged.connect(self._on_compare_mode_changed)
+        modeRow.addWidget(self.compareModeLabel)
+        modeRow.addStretch(1)
+        modeRow.addWidget(self.compareModeCombo)
+        compareGroup.addLayout(modeRow)
+
+        btnRow = QHBoxLayout()
+        self.compareLoadButton = PushButton(tr('compare_load'))
+        self.compareLoadButton.setStyleSheet(ACTION_BTN_STYLE)
+        self.compareLoadButton.clicked.connect(self.browse_comparison_video)
+        self.compareClearButton = ToolButton(FluentIcon.CLOSE, self.settingsContainer)
+        self.compareClearButton.setToolTip(tr('compare_clear'))
+        self.compareClearButton.setFixedSize(32, 32)
+        self.compareClearButton.clicked.connect(self.cleanup_compare)
+        btnRow.addWidget(self.compareLoadButton, 1)
+        btnRow.addWidget(self.compareClearButton)
+        compareGroup.addLayout(btnRow)
+
+        self.compareFileLabel = CaptionLabel("—")
+        self.compareFileLabel.setStyleSheet(f"color: {self._color_tokens['sec_fg']}; font-size: 12px;")
+        compareGroup.addWidget(self.compareFileLabel)
+
+        offsetRow = QHBoxLayout()
+        self.compareOffsetLabel = CaptionLabel(tr('compare_offset'))
+        self.compareOffsetSpin = QSpinBox()
+        self.compareOffsetSpin.setRange(-10000, 10000)
+        self.compareOffsetSpin.setValue(0)
+        self.compareOffsetSpin.setFixedWidth(90)
+        self.compareOffsetSpin.valueChanged.connect(self.set_compare_frame_offset)
+        offsetRow.addWidget(self.compareOffsetLabel)
+        offsetRow.addStretch(1)
+        offsetRow.addWidget(self.compareOffsetSpin)
+        compareGroup.addLayout(offsetRow)
+
+        opacityRow = QHBoxLayout()
+        self.compareOpacityLabel = CaptionLabel(tr('compare_opacity'))
+        self.compareOpacityValueLabel = CaptionLabel("50%")
+        opacityRow.addWidget(self.compareOpacityLabel)
+        opacityRow.addStretch(1)
+        opacityRow.addWidget(self.compareOpacityValueLabel)
+        compareGroup.addLayout(opacityRow)
+
+        self.compareOpacitySlider = NoWheelSlider(Qt.Orientation.Horizontal)
+        self.compareOpacitySlider.setRange(0, 100)
+        self.compareOpacitySlider.setValue(50)
+        self.compareOpacitySlider.setStyleSheet(FLUENT_SLIDER_STYLE)
+        self.compareOpacitySlider.valueChanged.connect(self._on_compare_opacity_changed)
+        compareGroup.addWidget(self.compareOpacitySlider)
+
+        splitRow = QHBoxLayout()
+        self.compareSplitLabel = CaptionLabel(tr('compare_split'))
+        self.compareSplitValueLabel = CaptionLabel("100%")
+        splitRow.addWidget(self.compareSplitLabel)
+        splitRow.addStretch(1)
+        splitRow.addWidget(self.compareSplitValueLabel)
+        compareGroup.addLayout(splitRow)
+
+        self.compareSplitSlider = NoWheelSlider(Qt.Orientation.Horizontal)
+        self.compareSplitSlider.setRange(5, 100)
+        self.compareSplitSlider.setValue(100)
+        self.compareSplitSlider.setStyleSheet(FLUENT_SLIDER_STYLE)
+        self.compareSplitSlider.valueChanged.connect(self._on_compare_split_changed)
+        compareGroup.addWidget(self.compareSplitSlider)
+
+        self.settingsInnerLayout.addLayout(compareGroup)
+        self._sync_compare_controls_visibility()
+
+    def _on_compare_mode_changed(self, idx):
+        modes = ['off', 'side_by_side', 'onion_skin']
+        mode = modes[idx] if 0 <= idx < len(modes) else 'off'
+        if hasattr(self, 'set_compare_mode'):
+            self.set_compare_mode(mode)
+
+    def _on_compare_opacity_changed(self, val):
+        if hasattr(self, 'compareOpacityValueLabel'):
+            self.compareOpacityValueLabel.setText(f"{val}%")
+        if hasattr(self, 'set_compare_opacity'):
+            self.set_compare_opacity(val)
+
+    def _on_compare_split_changed(self, val):
+        if hasattr(self, 'compareSplitValueLabel'):
+            self.compareSplitValueLabel.setText(f"{val}%")
+        if hasattr(self, 'set_compare_split_ratio'):
+            self.set_compare_split_ratio(val)
+
+    def _sync_compare_controls_visibility(self):
+        is_onion = getattr(self, 'compare_mode', 'off') == 'onion_skin'
+        for w_name in (
+            'compareOpacityLabel', 'compareOpacityValueLabel', 'compareOpacitySlider',
+            'compareSplitLabel', 'compareSplitValueLabel', 'compareSplitSlider',
+        ):
+            w = getattr(self, w_name, None)
+            if w is not None:
+                w.setVisible(is_onion)
+
+    def _on_sync_channel_changed(self, idx):
+        if not hasattr(self, 'syncChannelCombo') or self.syncChannelCombo is None:
+            return
+        port = self.syncChannelCombo.itemData(idx)
+        if port and hasattr(self, 'reinit_ipc_sync'):
+            ok = self.reinit_ipc_sync(port=int(port))
+            if not ok:
+                from qfluentwidgets import InfoBar, InfoBarPosition
+                InfoBar.warning(
+                    title=tr('sync_title'),
+                    content=tr('sync_socket_error').format(error=getattr(self, 'ipc_sync_error', 'UDP error')),
+                    orient=Qt.Orientation.Horizontal,
+                    isClosable=True,
+                    position=InfoBarPosition.TOP,
+                    duration=4000,
+                    parent=self,
+                )
 
     def update_lock_icon(self):
         if not hasattr(self, 'speedLockBtn') or not self.speedLockBtn:

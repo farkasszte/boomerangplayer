@@ -3,7 +3,8 @@ import subprocess
 import json
 from PyQt6.QtCore import QThread, pyqtSignal, Qt
 from PyQt6.QtGui import QPainter, QImage
-from utils import get_resource_path, get_ffmpeg_path, get_ffprobe_path
+from core.paths import get_resource_path, get_ffmpeg_path, get_ffprobe_path
+from core.media_probe import probe_media_info, get_embedded_video_offset
 
 class FrameExtractionThread(QThread):
     finished_extraction = pyqtSignal(dict, str, int, int)
@@ -170,6 +171,95 @@ class FrameExtractionThread(QThread):
                 pass
 
 
+class MediaProbeThread(QThread):
+    """Background worker that checks Motion Photo offsets and runs ffprobe off the GUI thread."""
+    probe_finished = pyqtSignal(str, dict)
+
+    def __init__(self, file_path, check_motion_photo=False, temp_dir=None, parent=None):
+        super().__init__(parent)
+        self.file_path = file_path
+        self.check_motion_photo = check_motion_photo
+        self.temp_dir = temp_dir
+        self._is_cancelled = False
+
+    def run(self):
+        result = {
+            'is_motion_photo': False,
+            'video_path': self.file_path,
+            'temp_dir': self.temp_dir,
+            'is_image': False,
+            'info': None,
+            'error': None,
+        }
+        try:
+            if self._is_cancelled:
+                return
+
+            video_path = self.file_path
+            is_image = False
+
+            if self.check_motion_photo:
+                embedded_offset = get_embedded_video_offset(self.file_path)
+                if embedded_offset is not None:
+                    import tempfile
+                    temp_dir = self.temp_dir or tempfile.mkdtemp(prefix="boomerang_frames_")
+                    temp_video_path = os.path.join(temp_dir, "extracted_video.mp4")
+                    with open(self.file_path, 'rb') as f:
+                        f.seek(embedded_offset)
+                        video_data = f.read()
+                    with open(temp_video_path, 'wb') as f:
+                        f.write(video_data)
+                    result['is_motion_photo'] = True
+                    result['temp_dir'] = temp_dir
+                    video_path = temp_video_path
+                else:
+                    is_image = True
+
+            if self._is_cancelled:
+                return
+
+            result['video_path'] = video_path
+            result['is_image'] = is_image
+            if not is_image:
+                result['info'] = probe_media_info(video_path)
+        except Exception as e:
+            result['error'] = str(e)
+
+        if not self._is_cancelled:
+            self.probe_finished.emit(self.file_path, result)
+
+    def cancel(self):
+        self._is_cancelled = True
+
+
+class FramePredecodeThread(QThread):
+    """Background worker that decodes raw JPEG bytes/paths into CPU-side QImages."""
+    decoded_ready = pyqtSignal(dict)
+
+    def __init__(self, items, parent=None):
+        super().__init__(parent)
+        self.items = items  # list of (frame_idx, bytes | str)
+        self._is_cancelled = False
+
+    def run(self):
+        decoded = {}
+        for idx, data in self.items:
+            if self._is_cancelled:
+                return
+            img = QImage()
+            if isinstance(data, bytes):
+                img.loadFromData(data)
+            elif isinstance(data, str):
+                img.load(data)
+            if not img.isNull():
+                decoded[idx] = img
+        if not self._is_cancelled and decoded:
+            self.decoded_ready.emit(decoded)
+
+    def cancel(self):
+        self._is_cancelled = True
+
+
 class ThumbnailThread(QThread):
     thumbnail_ready = pyqtSignal(str, QImage)
     finished = thumbnail_ready
@@ -311,6 +401,95 @@ class ThumbnailThread(QThread):
                 pass
 
 
+class MediaProbeThread(QThread):
+    """Background worker that checks Motion Photo offsets and runs ffprobe off the GUI thread."""
+    probe_finished = pyqtSignal(str, dict)
+
+    def __init__(self, file_path, check_motion_photo=False, temp_dir=None, parent=None):
+        super().__init__(parent)
+        self.file_path = file_path
+        self.check_motion_photo = check_motion_photo
+        self.temp_dir = temp_dir
+        self._is_cancelled = False
+
+    def run(self):
+        result = {
+            'is_motion_photo': False,
+            'video_path': self.file_path,
+            'temp_dir': self.temp_dir,
+            'is_image': False,
+            'info': None,
+            'error': None,
+        }
+        try:
+            if self._is_cancelled:
+                return
+
+            video_path = self.file_path
+            is_image = False
+
+            if self.check_motion_photo:
+                embedded_offset = get_embedded_video_offset(self.file_path)
+                if embedded_offset is not None:
+                    import tempfile
+                    temp_dir = self.temp_dir or tempfile.mkdtemp(prefix="boomerang_frames_")
+                    temp_video_path = os.path.join(temp_dir, "extracted_video.mp4")
+                    with open(self.file_path, 'rb') as f:
+                        f.seek(embedded_offset)
+                        video_data = f.read()
+                    with open(temp_video_path, 'wb') as f:
+                        f.write(video_data)
+                    result['is_motion_photo'] = True
+                    result['temp_dir'] = temp_dir
+                    video_path = temp_video_path
+                else:
+                    is_image = True
+
+            if self._is_cancelled:
+                return
+
+            result['video_path'] = video_path
+            result['is_image'] = is_image
+            if not is_image:
+                result['info'] = probe_media_info(video_path)
+        except Exception as e:
+            result['error'] = str(e)
+
+        if not self._is_cancelled:
+            self.probe_finished.emit(self.file_path, result)
+
+    def cancel(self):
+        self._is_cancelled = True
+
+
+class FramePredecodeThread(QThread):
+    """Background worker that decodes raw JPEG bytes/paths into CPU-side QImages."""
+    decoded_ready = pyqtSignal(dict)
+
+    def __init__(self, items, parent=None):
+        super().__init__(parent)
+        self.items = items  # list of (frame_idx, bytes | str)
+        self._is_cancelled = False
+
+    def run(self):
+        decoded = {}
+        for idx, data in self.items:
+            if self._is_cancelled:
+                return
+            img = QImage()
+            if isinstance(data, bytes):
+                img.loadFromData(data)
+            elif isinstance(data, str):
+                img.load(data)
+            if not img.isNull():
+                decoded[idx] = img
+        if not self._is_cancelled and decoded:
+            self.decoded_ready.emit(decoded)
+
+    def cancel(self):
+        self._is_cancelled = True
+
+
 class AudioExtractionThread(QThread):
     finished_extraction = pyqtSignal(str, float, float)
 
@@ -397,6 +576,95 @@ class AudioExtractionThread(QThread):
                 pass
 
 
+class MediaProbeThread(QThread):
+    """Background worker that checks Motion Photo offsets and runs ffprobe off the GUI thread."""
+    probe_finished = pyqtSignal(str, dict)
+
+    def __init__(self, file_path, check_motion_photo=False, temp_dir=None, parent=None):
+        super().__init__(parent)
+        self.file_path = file_path
+        self.check_motion_photo = check_motion_photo
+        self.temp_dir = temp_dir
+        self._is_cancelled = False
+
+    def run(self):
+        result = {
+            'is_motion_photo': False,
+            'video_path': self.file_path,
+            'temp_dir': self.temp_dir,
+            'is_image': False,
+            'info': None,
+            'error': None,
+        }
+        try:
+            if self._is_cancelled:
+                return
+
+            video_path = self.file_path
+            is_image = False
+
+            if self.check_motion_photo:
+                embedded_offset = get_embedded_video_offset(self.file_path)
+                if embedded_offset is not None:
+                    import tempfile
+                    temp_dir = self.temp_dir or tempfile.mkdtemp(prefix="boomerang_frames_")
+                    temp_video_path = os.path.join(temp_dir, "extracted_video.mp4")
+                    with open(self.file_path, 'rb') as f:
+                        f.seek(embedded_offset)
+                        video_data = f.read()
+                    with open(temp_video_path, 'wb') as f:
+                        f.write(video_data)
+                    result['is_motion_photo'] = True
+                    result['temp_dir'] = temp_dir
+                    video_path = temp_video_path
+                else:
+                    is_image = True
+
+            if self._is_cancelled:
+                return
+
+            result['video_path'] = video_path
+            result['is_image'] = is_image
+            if not is_image:
+                result['info'] = probe_media_info(video_path)
+        except Exception as e:
+            result['error'] = str(e)
+
+        if not self._is_cancelled:
+            self.probe_finished.emit(self.file_path, result)
+
+    def cancel(self):
+        self._is_cancelled = True
+
+
+class FramePredecodeThread(QThread):
+    """Background worker that decodes raw JPEG bytes/paths into CPU-side QImages."""
+    decoded_ready = pyqtSignal(dict)
+
+    def __init__(self, items, parent=None):
+        super().__init__(parent)
+        self.items = items  # list of (frame_idx, bytes | str)
+        self._is_cancelled = False
+
+    def run(self):
+        decoded = {}
+        for idx, data in self.items:
+            if self._is_cancelled:
+                return
+            img = QImage()
+            if isinstance(data, bytes):
+                img.loadFromData(data)
+            elif isinstance(data, str):
+                img.load(data)
+            if not img.isNull():
+                decoded[idx] = img
+        if not self._is_cancelled and decoded:
+            self.decoded_ready.emit(decoded)
+
+    def cancel(self):
+        self._is_cancelled = True
+
+
 
 class ProcessMonitorThread(QThread):
     finished_export = pyqtSignal(str, bool, str)
@@ -427,3 +695,92 @@ class ProcessMonitorThread(QThread):
                 self.process.kill()
             except OSError:
                 pass
+
+
+class MediaProbeThread(QThread):
+    """Background worker that checks Motion Photo offsets and runs ffprobe off the GUI thread."""
+    probe_finished = pyqtSignal(str, dict)
+
+    def __init__(self, file_path, check_motion_photo=False, temp_dir=None, parent=None):
+        super().__init__(parent)
+        self.file_path = file_path
+        self.check_motion_photo = check_motion_photo
+        self.temp_dir = temp_dir
+        self._is_cancelled = False
+
+    def run(self):
+        result = {
+            'is_motion_photo': False,
+            'video_path': self.file_path,
+            'temp_dir': self.temp_dir,
+            'is_image': False,
+            'info': None,
+            'error': None,
+        }
+        try:
+            if self._is_cancelled:
+                return
+
+            video_path = self.file_path
+            is_image = False
+
+            if self.check_motion_photo:
+                embedded_offset = get_embedded_video_offset(self.file_path)
+                if embedded_offset is not None:
+                    import tempfile
+                    temp_dir = self.temp_dir or tempfile.mkdtemp(prefix="boomerang_frames_")
+                    temp_video_path = os.path.join(temp_dir, "extracted_video.mp4")
+                    with open(self.file_path, 'rb') as f:
+                        f.seek(embedded_offset)
+                        video_data = f.read()
+                    with open(temp_video_path, 'wb') as f:
+                        f.write(video_data)
+                    result['is_motion_photo'] = True
+                    result['temp_dir'] = temp_dir
+                    video_path = temp_video_path
+                else:
+                    is_image = True
+
+            if self._is_cancelled:
+                return
+
+            result['video_path'] = video_path
+            result['is_image'] = is_image
+            if not is_image:
+                result['info'] = probe_media_info(video_path)
+        except Exception as e:
+            result['error'] = str(e)
+
+        if not self._is_cancelled:
+            self.probe_finished.emit(self.file_path, result)
+
+    def cancel(self):
+        self._is_cancelled = True
+
+
+class FramePredecodeThread(QThread):
+    """Background worker that decodes raw JPEG bytes/paths into CPU-side QImages."""
+    decoded_ready = pyqtSignal(dict)
+
+    def __init__(self, items, parent=None):
+        super().__init__(parent)
+        self.items = items  # list of (frame_idx, bytes | str)
+        self._is_cancelled = False
+
+    def run(self):
+        decoded = {}
+        for idx, data in self.items:
+            if self._is_cancelled:
+                return
+            img = QImage()
+            if isinstance(data, bytes):
+                img.loadFromData(data)
+            elif isinstance(data, str):
+                img.load(data)
+            if not img.isNull():
+                decoded[idx] = img
+        if not self._is_cancelled and decoded:
+            self.decoded_ready.emit(decoded)
+
+    def cancel(self):
+        self._is_cancelled = True

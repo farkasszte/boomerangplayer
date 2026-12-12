@@ -37,6 +37,7 @@ from mixins.subtitle_mixin import SubtitleMixin
 from mixins.audio_mixin import AudioMixin
 from mixins.adjustment_mixin import AdjustmentMixin
 from mixins.image_adj_settings_mixin import ImageAdjSettingsMixin
+from mixins.compare_mixin import CompareMixin
 
 qInstallMessageHandler(qt_message_handler)
 
@@ -46,7 +47,7 @@ class PlayerWindow(
     CacheMixin, PlaybackMixin, LoaderMixin, TransformMixin, VolumeMixin,
     MarkerMixin, ExportFrameMixin, ExportSegmentMixin, PlaylistMixin, DrawingMixin,
     SettingsMixin, GlobalSettingsMixin, IPCSyncMixin, UIMixin,
-    SubtitleMixin, AdjustmentMixin, ImageAdjSettingsMixin,
+    SubtitleMixin, AdjustmentMixin, ImageAdjSettingsMixin, CompareMixin,
     FluentWindow
 ):
     """
@@ -155,8 +156,8 @@ class PlayerWindow(
         self.isSyncLocked = False
 
         # ---- Media player ---------------------------------------------
-        self.mediaPlayer = QMediaPlayer()
-        self.mediaPlayer.setPitchCompensation(True)
+        from core.audio_adapter import MediaPlayerAdapter
+        self.mediaPlayer = MediaPlayerAdapter(self)
         self.audioOutput = QAudioOutput()
         self.mediaPlayer.setAudioOutput(self.audioOutput)
 
@@ -193,6 +194,7 @@ class PlayerWindow(
             self.view.strokesChanged.connect(self.save_drawings_to_markers)
         self.init_subtitle_state()
         self.init_audio_state()
+        self.init_compare_state()
         if hasattr(self, 'refresh_custom_styles'):
             self.refresh_custom_styles()
         
@@ -224,6 +226,30 @@ class PlayerWindow(
 
         # ---- Window geometry based on screen dimensions ----------------
         self.init_window_geometry()
+
+        # ---- Startup FFmpeg/FFprobe availability check ----------------
+        QTimer.singleShot(350, self._check_media_tools_on_startup)
+
+    def _check_media_tools_on_startup(self):
+        from core.paths import check_media_tools_available
+        from translations import tr
+        from qfluentwidgets import InfoBar, InfoBarPosition
+        ffmpeg_ok, ffprobe_ok = check_media_tools_available()
+        missing = []
+        if not ffmpeg_ok:
+            missing.append("ffmpeg")
+        if not ffprobe_ok:
+            missing.append("ffprobe")
+        if missing:
+            InfoBar.warning(
+                title=tr('ffmpeg_missing_title'),
+                content=tr('ffmpeg_missing_msg').format(tools=", ".join(missing)),
+                orient=Qt.Orientation.Horizontal,
+                isClosable=True,
+                position=InfoBarPosition.TOP,
+                duration=8000,
+                parent=self,
+            )
 
     def init_window_geometry(self):
         """Set initial window size and position based on screen dimensions (one tier smaller than screen)."""

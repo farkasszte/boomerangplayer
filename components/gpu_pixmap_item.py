@@ -32,6 +32,7 @@ class GPUPixmapItem(QGraphicsPixmapItem):
         self.texture = None
         self._last_pixmap_id = None
         self._new_image_loaded = False
+        self._fallback_pixmap_dirty = False
 
         # Cached OpenGL & Geometry state
         self._gl = None
@@ -53,23 +54,41 @@ class GPUPixmapItem(QGraphicsPixmapItem):
             return QRectF(0.0, 0.0, float(self.current_image.width()), float(self.current_image.height()))
         return super().boundingRect()
 
+    def hasFrame(self) -> bool:
+        return not self.current_image.isNull() or not super().pixmap().isNull()
+
+    def frameSize(self):
+        if not self.current_image.isNull():
+            return self.current_image.size()
+        return super().pixmap().size()
+
+    def pixmap(self) -> QPixmap:
+        if self._fallback_pixmap_dirty and not self.current_image.isNull():
+            super().setPixmap(QPixmap.fromImage(self.current_image))
+            self._fallback_pixmap_dirty = False
+        return super().pixmap()
+
     def setImage(self, image):
         if not image.isNull():
             self.current_image = image.convertToFormat(QImage.Format.Format_RGBA8888)
-            # Always update the pixmap so the fallback (non-GL) paint path
-            # has current data when the OpenGL context is lost (e.g. on
-            # fullscreen toggle under Windows).
-            super().setPixmap(QPixmap.fromImage(self.current_image))
+            if self.gpu_enabled:
+                # Defer QPixmap conversion unless non-GL fallback or pixmap() readback is needed.
+                self._fallback_pixmap_dirty = True
+            else:
+                super().setPixmap(QPixmap.fromImage(self.current_image))
+                self._fallback_pixmap_dirty = False
             self._new_image_loaded = True
             self.update()
         else:
             self.current_image = QImage()
+            self._fallback_pixmap_dirty = False
             super().setPixmap(QPixmap())
             self._new_image_loaded = False
             self.update()
 
     def setPixmap(self, pixmap):
         super().setPixmap(pixmap)
+        self._fallback_pixmap_dirty = False
         if not pixmap.isNull():
             self.current_image = pixmap.toImage().convertToFormat(QImage.Format.Format_RGBA8888)
             self._new_image_loaded = True
@@ -204,22 +223,24 @@ class GPUPixmapItem(QGraphicsPixmapItem):
     def paint(self, painter, option, widget):
         native_painting_active = False
         try:
-            if not self.gpu_enabled or self.pixmap().isNull() or self.current_image.isNull():
+            if not self.gpu_enabled or self.current_image.isNull():
+                self.pixmap()
                 super().paint(painter, option, widget)
                 return
- 
+
             # Ensure we are rendering in an OpenGL context
             if not isinstance(widget, QOpenGLWidget):
+                self.pixmap()
                 super().paint(painter, option, widget)
                 return
 
             self._init_shader()
             
             if not self.shader or not self.shader.isLinked():
+                self.pixmap()
                 super().paint(painter, option, widget)
                 return
 
-            pix = self.pixmap()
             img = self.current_image
             
             # Update texture if image dimensions changed
@@ -277,8 +298,8 @@ class GPUPixmapItem(QGraphicsPixmapItem):
             self.texture.bind(0)
             
             # Draw Quad
-            w = float(pix.width())
-            h = float(pix.height())
+            w = float(img.width())
+            h = float(img.height())
             
             if self._last_vertex_wh != (w, h) or self._cached_vertices is None:
                 self._cached_vertices = np.array([0.0, 0.0, w, 0.0, w, h, 0.0, h], dtype=np.float32).reshape(-1, 2)

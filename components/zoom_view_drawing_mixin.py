@@ -5,7 +5,8 @@ from typing import TYPE_CHECKING, Optional, Any
 from PyQt6.QtCore import Qt, QPointF, QRectF
 from PyQt6.QtGui import QColor, QPainterPath, QPen, QPainterPathStroker, QFont, QPixmap
 from PyQt6.QtWidgets import (QInputDialog, QGraphicsPathItem, QGraphicsTextItem, 
-                             QFileDialog, QGraphicsPixmapItem, QGraphicsItemGroup, QDialog)
+                             QGraphicsPixmapItem, QGraphicsItemGroup, QDialog)
+from mixins.file_dialog import MediaFileDialog
 
 from translations import tr
 from components.watermark_dialog import WatermarkPropertiesDialog
@@ -115,11 +116,14 @@ class ZoomViewDrawingMixin(ZoomViewDrawingMixinBase):
 
     def _add_watermark_item(self, scene_pos: QPointF) -> None:
         self.text_preview_item.hide()
-        fileName, _ = QFileDialog.getOpenFileName(
+        fileName = MediaFileDialog.get_open_file(
             self,
-            tr('select_watermark_title'),
-            "",
-            f"{tr('image_files_filter')} (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.avif *.ico)"
+            getattr(self.window(), 'config', {}),
+            title=tr('select_watermark_title'),
+            filters=[(
+                f"{tr('image_files_filter')} (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.avif *.ico)",
+                ('.png', '.jpg', '.jpeg', '.bmp', '.gif', '.webp', '.avif', '.ico'),
+            )],
         )
         if fileName and os.path.exists(fileName):
             opacity, ok = QInputDialog.getDouble(self, tr('watermark_opacity_title'), tr('enter_opacity'), 0.5, 0.0, 1.0, 2)

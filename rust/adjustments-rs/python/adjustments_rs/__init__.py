@@ -138,5 +138,6 @@ def _method(name, positions, names, json_result):
     return call
 
 apply_adjustments = _native.apply_adjustments
+apply_adjustments_inplace = getattr(_native, 'apply_adjustments_inplace', None)
 
-__all__ = ['apply_adjustments']
+__all__ = ['apply_adjustments', 'apply_adjustments_inplace']

@@ -146,8 +146,35 @@ class GlobalSettingsLocaleManagerMixin:
             self.syncLabel.setText(tr('sync_title'))
         if hasattr(self, 'syncLockLabel') and self.syncLockLabel:
             self.syncLockLabel.setText(tr('sync_lock'))
+        if hasattr(self, 'syncChannelLabel') and self.syncChannelLabel:
+            self.syncChannelLabel.setText(tr('sync_channel'))
         if hasattr(self, 'syncFrameButton'):
             self.syncFrameButton.setText(tr('sync_frame'))
+        if hasattr(self, 'compareLabel'):
+            self.compareLabel.setText(tr('compare_title'))
+        if hasattr(self, 'compareModeLabel'):
+            self.compareModeLabel.setText(tr('compare_mode'))
+        if hasattr(self, 'compareModeCombo'):
+            cur_idx = self.compareModeCombo.currentIndex()
+            self.compareModeCombo.blockSignals(True)
+            self.compareModeCombo.clear()
+            self.compareModeCombo.addItems([
+                tr('compare_off'),
+                tr('compare_side_by_side'),
+                tr('compare_onion_skin'),
+            ])
+            self.compareModeCombo.setCurrentIndex(max(0, cur_idx))
+            self.compareModeCombo.blockSignals(False)
+        if hasattr(self, 'compareLoadButton'):
+            self.compareLoadButton.setText(tr('compare_load'))
+        if hasattr(self, 'compareClearButton'):
+            self.compareClearButton.setToolTip(tr('compare_clear'))
+        if hasattr(self, 'compareOffsetLabel'):
+            self.compareOffsetLabel.setText(tr('compare_offset'))
+        if hasattr(self, 'compareOpacityLabel'):
+            self.compareOpacityLabel.setText(tr('compare_opacity'))
+        if hasattr(self, 'compareSplitLabel'):
+            self.compareSplitLabel.setText(tr('compare_split'))
         
         self.saveLoopButton.setText(tr('save_loop'))
         

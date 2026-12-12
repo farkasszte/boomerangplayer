@@ -92,6 +92,7 @@ class TestAudioPlayback(unittest.TestCase):
     def test_ffprobe_classifies_plain_and_album_art_mp3_as_audio_only(self):
         for path in (self.plain_mp3, self.art_mp3):
             self.win.load_video(path)
+            self.assertTrue(_wait_until(lambda: not getattr(self.win, '_is_probing_media', False), timeout_ms=2000))
             self.assertTrue(self.win.is_audio_only, f"Expected is_audio_only=True for {path}")
             self.assertEqual(self.win.fps, 30.0)
             # 4.0s * 30fps = ~120 frames (not MP3 packet count ~155+)
@@ -195,6 +196,7 @@ class TestAudioPlayback(unittest.TestCase):
     def test_forward_loop_wrap_resumes_after_end_of_media(self):
         self.win.loopCombo.setCurrentIndex(1)  # Forward loop
         self.win.load_video(self.short_mp3)
+        self.assertTrue(_wait_until(lambda: not getattr(self.win, '_is_probing_media', False), timeout_ms=2000))
         self.win.play_pause()
 
         self.assertTrue(
@@ -225,7 +227,10 @@ class TestAudioPlayback(unittest.TestCase):
 
     def test_backward_then_reload_forward_unmutes(self):
         self.win.load_video(self.plain_mp3)
-        self.assertTrue(_wait_until(lambda: self.win._pending_media_source is None, timeout_ms=2000))
+        self.assertTrue(_wait_until(
+            lambda: not getattr(self.win, '_is_probing_media', False) and self.win._pending_media_source is None,
+            timeout_ms=2000
+        ))
 
         self.win.play_pause_backward()
         self.assertTrue(self.win.audioOutput.isMuted())

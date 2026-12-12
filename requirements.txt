@@ -1,0 +1,8 @@
+PyQt6==6.11.0
+PyQt6-Fluent-Widgets==1.11.2
+PyQt6-Frameless-Window==0.8.1
+numpy==2.4.6
+psutil==7.2.2
+pywin32==312; sys_platform == "win32"
+pycaw==20251023; sys_platform == "win32"
+comtypes==1.4.16; sys_platform == "win32"

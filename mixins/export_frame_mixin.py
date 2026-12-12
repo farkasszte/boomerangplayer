@@ -3,12 +3,13 @@ ExportFrameMixin — save/export current frame as image.
 """
 
 import os
-from PyQt6.QtWidgets import QFileDialog, QDialog
+from PyQt6.QtWidgets import QDialog
 from PyQt6.QtGui import QImage
 from PyQt6.QtCore import Qt
 from translations import tr
 
 from components.marker_dialogs import SaveFrameOptionsDialog
+from mixins.file_dialog import MediaFileDialog
 from utils import apply_software_adjustments
 
 from typing import TYPE_CHECKING
@@ -76,7 +77,13 @@ class ExportFrameMixin(ExportFrameMixinBase):
 
         default_name = f"frame_{self.current_cache_index + 1}{ext}"
 
-        fileName, _ = QFileDialog.getSaveFileName(self, tr('save_frame'), default_name, file_filter)
+        fileName = MediaFileDialog.get_save_file(
+            self,
+            getattr(self, 'config', {}),
+            title=tr('save_frame'),
+            default_name=default_name,
+            filters=[(file_filter, (ext,))],
+        )
         if not fileName:
             return
 

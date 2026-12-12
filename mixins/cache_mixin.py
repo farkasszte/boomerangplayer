@@ -63,13 +63,13 @@ class CacheMixin(CacheMixinBase):
             return
         if not hasattr(self, 'view') or not hasattr(self, 'pixmapItem') or not self.pixmapItem:
             return
-        pix = self.pixmapItem.pixmap()
-        if pix.isNull():
+        if not self.pixmapItem.hasFrame():
             logger.debug("[DEBUG _deferred_fit] pixmap is NULL, skipping")
             return
+        fsize = self.pixmapItem.frameSize()
         vw = self.view.viewport().width()
         vh = self.view.viewport().height()
-        logger.debug(f"[DEBUG _deferred_fit] viewport={vw}x{vh}, pixmap={pix.width()}x{pix.height()}, view_size={self.view.width()}x{self.view.height()}, window={self.width()}x{self.height()}")
+        logger.debug(f"[DEBUG _deferred_fit] viewport={vw}x{vh}, pixmap={fsize.width()}x{fsize.height()}, view_size={self.view.width()}x{self.view.height()}, window={self.width()}x{self.height()}")
         if vw <= 0 or vh <= 0:
             logger.debug("[DEBUG _deferred_fit] viewport zero, retrying in 200ms")
             QTimer.singleShot(200, self._deferred_fit_in_view)
@@ -111,6 +111,15 @@ class CacheMixin(CacheMixinBase):
         return start_frame, end_frame, chunk_size
 
     def cleanup_cache(self, keep_extracted_video=False):
+        if hasattr(self, '_predecode_thread') and self._predecode_thread and self._predecode_thread.isRunning():
+            try:
+                self._predecode_thread.decoded_ready.disconnect()
+            except (TypeError, RuntimeError):
+                pass
+            self._predecode_thread.cancel()
+            self._predecode_thread.wait(200)
+            self._predecode_thread = None
+
         if hasattr(self, 'extraction_thread') and self.extraction_thread and self.extraction_thread.isRunning():
             
             self.extraction_thread.cancel()
@@ -468,10 +477,64 @@ class CacheMixin(CacheMixinBase):
             self.extraction_thread.wait()
             self.extraction_thread = None
 
+        self._schedule_frame_predecode(getattr(self, 'current_cache_index', 0))
+
         if getattr(self, 'was_playing_before_cache_miss', False):
             self.was_playing_before_cache_miss = False
             if hasattr(self, '_start_playback'):
                 self._start_playback()
+
+    def _schedule_frame_predecode(self, center_frame, radius=24):
+        """Pre-decode nearby JPEG frames into CPU-side QImages off the GUI thread."""
+        if getattr(self, 'is_audio_only', False):
+            return
+        cached_dict = getattr(self, 'cached_frame_dict', None)
+        if not cached_dict:
+            return
+        predecode_thread = getattr(self, '_predecode_thread', None)
+        if predecode_thread is not None and predecode_thread.isRunning():
+            return
+
+        decoded_cache = getattr(self, '_decoded_image_cache', None)
+        if decoded_cache is None:
+            self._decoded_image_cache = {}
+            decoded_cache = self._decoded_image_cache
+
+        is_forward = getattr(self, 'isForward', True)
+        step_dir = 1 if is_forward else -1
+        items = []
+        for offset in range(0, radius + 1):
+            idx = center_frame + offset * step_dir
+            if idx in cached_dict and idx not in decoded_cache:
+                items.append((idx, cached_dict[idx]))
+        for offset in range(1, max(4, radius // 3) + 1):
+            idx = center_frame - offset * step_dir
+            if idx in cached_dict and idx not in decoded_cache:
+                items.append((idx, cached_dict[idx]))
+
+        if not items:
+            return
+
+        from workers.threads import FramePredecodeThread
+        self._predecode_thread = FramePredecodeThread(items[:32], parent=self)
+        self._predecode_thread.decoded_ready.connect(self._on_frames_predecoded)
+        self._predecode_thread.start()
+
+    def _on_frames_predecoded(self, decoded_map):
+        if not getattr(self, 'currentFilePath', None):
+            return
+        decoded_cache = getattr(self, '_decoded_image_cache', None)
+        if decoded_cache is None:
+            self._decoded_image_cache = {}
+            decoded_cache = self._decoded_image_cache
+        cached_dict = getattr(self, 'cached_frame_dict', {})
+        for idx, img in decoded_map.items():
+            if idx in cached_dict and idx not in decoded_cache:
+                decoded_cache[idx] = img
+        center = getattr(self, 'current_cache_index', 0)
+        while len(decoded_cache) > 48:
+            farthest_key = max(decoded_cache.keys(), key=lambda k: abs(k - center))
+            del decoded_cache[farthest_key]
 
     # ------------------------------------------------------------------ #
     # Progress bar sync                                                    #

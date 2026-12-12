@@ -149,12 +149,72 @@ class _ThumbResizeFilter(QObject):
 class MediaFileDialog(QDialog):
     """Custom file picker with drive sidebar, tree/thumbnail views, and filter."""
 
-    def __init__(self, parent, config, save_mode=False):
+    def __init__(
+        self,
+        parent,
+        config,
+        save_mode=False,
+        *,
+        title=None,
+        default_name="",
+        initial_dir="",
+        filters=None,
+        dir_mode=False,
+        single_select=False,
+    ):
         super().__init__(parent)
-        self._config = config
+        self._config = config or {}
         self._save_mode = save_mode
+        self._dir_mode = dir_mode
+        self._single_select = single_select or save_mode or dir_mode
+        self._custom_title = title
+        self._default_name = default_name or ""
+        self._initial_dir = initial_dir or ""
+        self._custom_filters = filters  # list of (label, exts_tuple)
         self.selected_files = []
         self._setup_ui()
+
+    @classmethod
+    def get_open_file(cls, parent, config=None, title="", initial_dir="", filters=None):
+        """Non-native DWM-safe single-file open dialog."""
+        cfg = config if config is not None else getattr(parent, 'config', {})
+        dlg = cls(
+            parent, cfg, save_mode=False,
+            title=title or tr('open'), initial_dir=initial_dir,
+            filters=filters, single_select=True,
+        )
+        if dlg.exec() == cls.DialogCode.Accepted and dlg.selected_files:
+            return dlg.selected_files[0]
+        return ""
+
+    @classmethod
+    def get_save_file(cls, parent, config=None, title="", default_name="", initial_dir="", filters=None):
+        """Non-native DWM-safe save-file dialog."""
+        cfg = config if config is not None else getattr(parent, 'config', {})
+        if not initial_dir and default_name and os.path.dirname(default_name):
+            initial_dir = os.path.dirname(default_name)
+            default_name = os.path.basename(default_name)
+        dlg = cls(
+            parent, cfg, save_mode=True,
+            title=title or tr('save'), default_name=default_name,
+            initial_dir=initial_dir, filters=filters,
+        )
+        if dlg.exec() == cls.DialogCode.Accepted and dlg.selected_files:
+            return dlg.selected_files[0]
+        return ""
+
+    @classmethod
+    def get_existing_directory(cls, parent, config=None, title="", initial_dir=""):
+        """Non-native DWM-safe directory picker dialog."""
+        cfg = config if config is not None else getattr(parent, 'config', {})
+        dlg = cls(
+            parent, cfg, save_mode=False,
+            title=title or tr('select_folder'), initial_dir=initial_dir,
+            dir_mode=True,
+        )
+        if dlg.exec() == cls.DialogCode.Accepted and dlg.selected_files:
+            return dlg.selected_files[0]
+        return ""
 
     # ── Public ────────────────────────────────────────────────────────────────
 
@@ -178,12 +238,15 @@ class MediaFileDialog(QDialog):
         bg_pressed = "rgba(0,0,0,0.02)" if inverse_text else "rgba(255,255,255,0.03)"
         hdr = "#eaeaea" if inverse_text else "#252525"
 
-        if self._save_mode:
+        if self._custom_title:
+            self.setWindowTitle(self._custom_title)
+            self.setModal(bool(self._save_mode or self._dir_mode or self._single_select))
+        elif self._save_mode:
             self.setWindowTitle(tr('save_project_title'))
             self.setModal(True)
         else:
             self.setWindowTitle(tr('add_files_title'))
-            self.setModal(False)
+            self.setModal(bool(self._dir_mode or self._single_select))
         self.setMinimumSize(650, 400)
         self.setStyleSheet(f"""
             QDialog, QLabel {{
@@ -240,9 +303,12 @@ class MediaFileDialog(QDialog):
 
         # State
         default_folder = self._config.get('default_folder', '')
-        self._current_path = (default_folder if default_folder
-                              and os.path.isdir(default_folder)
-                              else QDir.rootPath())
+        if self._initial_dir and os.path.isdir(self._initial_dir):
+            self._current_path = self._initial_dir
+        elif default_folder and os.path.isdir(default_folder):
+            self._current_path = default_folder
+        else:
+            self._current_path = QDir.rootPath()
         self._history = []
         self._history_idx = -1
         self._view_mode = "detail"
@@ -411,8 +477,12 @@ class MediaFileDialog(QDialog):
         self._file_tree.setHeaderLabels([
             tr('name') + ' ▲', tr('size'), tr('type'), tr('date_modified')])
         self._file_tree.setRootIsDecorated(False)
-        self._file_tree.setSelectionMode(
-            QAbstractItemView.SelectionMode.ExtendedSelection)
+        sel_mode = (
+            QAbstractItemView.SelectionMode.SingleSelection
+            if self._single_select
+            else QAbstractItemView.SelectionMode.ExtendedSelection
+        )
+        self._file_tree.setSelectionMode(sel_mode)
         hdr = _ClickableHeader(Qt.Orientation.Horizontal)
         self._file_tree.setHeader(hdr)
         hdr.setSectionsClickable(True)
@@ -427,8 +497,7 @@ class MediaFileDialog(QDialog):
         self._thumb_list.setIconSize(QSize(120, 120))
         self._thumb_list.setResizeMode(QListWidget.ResizeMode.Adjust)
         self._thumb_list.setSpacing(10)
-        self._thumb_list.setSelectionMode(
-            QAbstractItemView.SelectionMode.ExtendedSelection)
+        self._thumb_list.setSelectionMode(sel_mode)
         self._thumb_list.hide()
         self._thumb_list.verticalScrollBar().valueChanged.connect(
             lambda _: self._ensure_visible_thumbs())
@@ -471,12 +540,16 @@ class MediaFileDialog(QDialog):
         self._name_filter = QLineEdit()
         self._name_filter.setPlaceholderText(tr('search_files') if not self._save_mode else tr('file_name'))
         self._name_filter.setMinimumWidth(200)
+        if self._save_mode and self._default_name:
+            self._name_filter.setText(self._default_name)
         if not self._save_mode:
             self._name_filter.textChanged.connect(lambda: self._refresh())
         lay.addWidget(self._name_filter)
 
         self._filter_combo = QComboBox()
-        if self._save_mode:
+        if self._custom_filters:
+            self._filter_combo.addItems([label for label, _ in self._custom_filters])
+        elif self._save_mode:
             self._filter_combo.addItems([
                 f"{tr('bpl_files')} (*.bpl)", f"{tr('json_files')} (*.json)"
             ])
@@ -486,11 +559,23 @@ class MediaFileDialog(QDialog):
                 tr('audio_files'), tr('playlist')])
         self._filter_combo.setMinimumWidth(100)
         self._filter_combo.currentIndexChanged.connect(lambda: self._refresh())
+        if self._dir_mode:
+            self._filter_combo.hide()
         lay.addWidget(self._filter_combo)
 
-        if self._save_mode:
+        if self._dir_mode:
+            buttons = [
+                (tr('select_folder'), self._on_select_dir, 120, tr('select_folder')),
+                (tr('cancel'), self.reject, 120, tr('cancel')),
+            ]
+        elif self._save_mode:
             buttons = [
                 (tr('save'), self._on_save_clicked, 120, tr('save')),
+                (tr('cancel'), self.reject, 120, tr('cancel')),
+            ]
+        elif self._single_select:
+            buttons = [
+                (tr('open'), self._on_open, 120, tr('open')),
                 (tr('cancel'), self.reject, 120, tr('cancel')),
             ]
         else:
@@ -544,21 +629,32 @@ class MediaFileDialog(QDialog):
     def _refresh(self):
         self._path_bar.setText(self._current_path)
         self._highlight_drive()
-        if self._save_mode:
+        if self._dir_mode:
+            exts = None
+            nf = self._name_filter.text().strip().lower()
+        elif self._custom_filters:
+            idx = max(0, min(self._filter_combo.currentIndex(), len(self._custom_filters) - 1))
+            exts = self._custom_filters[idx][1]
+            nf = "" if self._save_mode else self._name_filter.text().strip().lower()
+        elif self._save_mode:
             exts = ('.bpl',) if self._filter_combo.currentIndex() == 0 else ('.json',)
             nf = ""
         else:
             exts = FILTER_MAP.get(self._filter_combo.currentIndex(), ALL_EXTS)
             nf = self._name_filter.text().strip().lower()
         d = QDir(self._current_path)
-        d.setFilter(QDir.Filter.Dirs | QDir.Filter.Files
-                    | QDir.Filter.NoDotAndDotDot)
+        d.setFilter(
+            (QDir.Filter.Dirs | QDir.Filter.NoDotAndDotDot)
+            if self._dir_mode
+            else (QDir.Filter.Dirs | QDir.Filter.Files | QDir.Filter.NoDotAndDotDot)
+        )
         raw = []
         for info in d.entryInfoList():
             name = info.fileName()
             is_dir = info.isDir()
-            if not is_dir and not name.lower().endswith(exts):
-                continue
+            if not is_dir and exts:
+                if not name.lower().endswith(exts):
+                    continue
             if nf and name.lower().find(nf) == -1:
                 continue
             raw.append({
@@ -737,13 +833,26 @@ class MediaFileDialog(QDialog):
         name = self._name_filter.text().strip()
         if not name:
             return
-        if not name.lower().endswith(('.bpl', '.json')):
+        if self._custom_filters:
+            idx = max(0, min(self._filter_combo.currentIndex(), len(self._custom_filters) - 1))
+            exts = self._custom_filters[idx][1]
+            all_exts = tuple(ext for _, fexts in self._custom_filters for ext in fexts)
+            if exts and (not all_exts or not name.lower().endswith(all_exts)):
+                name += exts[0]
+        elif not name.lower().endswith(('.bpl', '.json')):
             if self._filter_combo.currentIndex() == 0:
                 name += '.bpl'
             else:
                 name += '.json'
         self.selected_files = [os.path.join(self._current_path, name)]
         self.accept()
+
+    def _on_select_dir(self):
+        sel_dirs = [p for p in self.selected_paths() if os.path.isdir(p)]
+        chosen = sel_dirs[0] if sel_dirs else self._current_path
+        if chosen and os.path.isdir(chosen):
+            self.selected_files = [chosen]
+            self.accept()
 
     def _on_drive_changed(self):
         cur = self._drive_list.currentItem()

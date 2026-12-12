@@ -195,6 +195,7 @@ fn unpickled_error(py: Python<'_>, kind: &str, text: &str) -> Py<PyAny> {
 }
 
 fn apply_adjustments_inner(
+    py: Python<'_>,
     buf: Bound<'_, PyAny>,
     width: i64,
     height: i64,
@@ -210,22 +211,23 @@ fn apply_adjustments_inner(
     blur_val: f64,
 ) -> Result<Vec<u8>, String> {
     let buf: Vec<u8> = crate::pyconv::FromPy::from_py(&buf)?;
-    let out = port::apply_adjustments(
-        buf,
-        width,
-        height,
-        b,
-        c,
-        g,
-        s,
-        hue_val,
-        temp_val,
-        exposure_mult,
-        invert_val,
-        sharpen_val,
-        blur_val,
-    )?;
-    Ok(out)
+    py.detach(|| {
+        port::apply_adjustments(
+            buf,
+            width,
+            height,
+            b,
+            c,
+            g,
+            s,
+            hue_val,
+            temp_val,
+            exposure_mult,
+            invert_val,
+            sharpen_val,
+            blur_val,
+        )
+    })
 }
 
 /// `apply_adjustments`.
@@ -247,7 +249,8 @@ fn apply_adjustments(
     sharpen_val: f64,
     blur_val: f64,
 ) -> PyResult<Py<PyAny>> {
-    apply_adjustments_inner(
+    let out = apply_adjustments_inner(
+        py,
         buf,
         width,
         height,
@@ -262,8 +265,56 @@ fn apply_adjustments(
         sharpen_val,
         blur_val,
     )
-    .map_err(error)
-    .and_then(|v| crate::pyconv::ToPy::into_py(v, py))
+    .map_err(error)?;
+    Ok(pyo3::types::PyBytes::new(py, &out).into_any().unbind())
+}
+
+/// `apply_adjustments_inplace` — operates on a Python `bytearray` in-place while releasing the GIL
+/// during pixel processing, avoiding a second `PyBytes` allocation.
+#[pyfunction]
+#[pyo3(name = "apply_adjustments_inplace", signature = (buf, width, height, b, c, g, s, hue_val, temp_val, exposure_mult, invert_val, sharpen_val, blur_val))]
+fn apply_adjustments_inplace(
+    py: Python<'_>,
+    buf: Bound<'_, pyo3::types::PyByteArray>,
+    width: i64,
+    height: i64,
+    b: f64,
+    c: f64,
+    g: f64,
+    s: f64,
+    hue_val: f64,
+    temp_val: f64,
+    exposure_mult: f64,
+    invert_val: f64,
+    sharpen_val: f64,
+    blur_val: f64,
+) -> PyResult<()> {
+    let raw = buf.to_vec();
+    let out = py
+        .detach(|| {
+            port::apply_adjustments(
+                raw,
+                width,
+                height,
+                b,
+                c,
+                g,
+                s,
+                hue_val,
+                temp_val,
+                exposure_mult,
+                invert_val,
+                sharpen_val,
+                blur_val,
+            )
+        })
+        .map_err(error)?;
+    // SAFETY: We hold the GIL (`py`) and create no other Rust slice into `buf` during copy.
+    #[allow(unsafe_code)]
+    unsafe {
+        buf.as_bytes_mut().copy_from_slice(&out);
+    }
+    Ok(())
 }
 
 #[cfg(feature = "python-module")]
@@ -273,5 +324,6 @@ fn native_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
     let _ = crate::NATIVE.set(m.py(), m.clone().unbind());
     m.add_function(wrap_pyfunction!(crate::unpickled_error, m)?)?;
     m.add_function(wrap_pyfunction!(crate::apply_adjustments, m)?)?;
+    m.add_function(wrap_pyfunction!(crate::apply_adjustments_inplace, m)?)?;
     Ok(())
 }

@@ -63,6 +63,11 @@ class PlaybackMixin(PlaybackMixinBase):
         self._toggle_playback(False)
 
     def _toggle_playback(self, target_forward):
+        if getattr(self, '_is_probing_media', False):
+            self.autoplay_next = True
+            self._autoplay_direction = target_forward
+            return
+
         if not getattr(self, 'currentFilePath', None) and hasattr(self, 'playlistList') and self.playlistList.count() > 0:
             target = self.playlistList.currentItem()
             if target is None:

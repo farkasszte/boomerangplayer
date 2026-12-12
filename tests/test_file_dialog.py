@@ -37,6 +37,38 @@ class TestMediaFileDialog(unittest.TestCase):
 
         self.assertNotIn(path, self.dialog._thumb_pending)
         self.assertIn(path, self.dialog._thumb_done)
+
+    def test_save_mode_appends_custom_filter_extension(self, tmp_path=None):
+        import tempfile, os
+        d = tempfile.mkdtemp()
+        try:
+            dlg = MediaFileDialog(
+                None,
+                self.config,
+                save_mode=True,
+                title="Save",
+                default_name="clip_out",
+                initial_dir=d,
+                filters=[("MP4 Video (*.mp4)", (".mp4",))],
+            )
+            dlg._on_save_clicked()
+            self.assertEqual(len(dlg.selected_files), 1)
+            self.assertEqual(dlg.selected_files[0], os.path.join(d, "clip_out.mp4"))
+            dlg.close()
+        finally:
+            os.rmdir(d)
+
+    def test_dir_mode_selects_current_directory(self):
+        import tempfile, os
+        d = tempfile.mkdtemp()
+        try:
+            dlg = MediaFileDialog(None, self.config, initial_dir=d, dir_mode=True)
+            dlg._on_select_dir()
+            self.assertEqual(len(dlg.selected_files), 1)
+            self.assertEqual(os.path.normpath(dlg.selected_files[0]), os.path.normpath(d))
+            dlg.close()
+        finally:
+            os.rmdir(d)
         self.assertFalse(item.icon().isNull())
 
     def test_on_thumb_with_str_does_not_crash(self):
@@ -51,3 +83,35 @@ class TestMediaFileDialog(unittest.TestCase):
 
         self.assertNotIn(path, self.dialog._thumb_pending)
         self.assertIn(path, self.dialog._thumb_done)
+
+    def test_save_mode_appends_custom_filter_extension(self, tmp_path=None):
+        import tempfile, os
+        d = tempfile.mkdtemp()
+        try:
+            dlg = MediaFileDialog(
+                None,
+                self.config,
+                save_mode=True,
+                title="Save",
+                default_name="clip_out",
+                initial_dir=d,
+                filters=[("MP4 Video (*.mp4)", (".mp4",))],
+            )
+            dlg._on_save_clicked()
+            self.assertEqual(len(dlg.selected_files), 1)
+            self.assertEqual(dlg.selected_files[0], os.path.join(d, "clip_out.mp4"))
+            dlg.close()
+        finally:
+            os.rmdir(d)
+
+    def test_dir_mode_selects_current_directory(self):
+        import tempfile, os
+        d = tempfile.mkdtemp()
+        try:
+            dlg = MediaFileDialog(None, self.config, initial_dir=d, dir_mode=True)
+            dlg._on_select_dir()
+            self.assertEqual(len(dlg.selected_files), 1)
+            self.assertEqual(os.path.normpath(dlg.selected_files[0]), os.path.normpath(d))
+            dlg.close()
+        finally:
+            os.rmdir(d)

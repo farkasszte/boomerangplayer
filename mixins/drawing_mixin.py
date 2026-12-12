@@ -4,7 +4,8 @@ DrawingMixin — drawing sidebar logic, tool management, pen, screenshot, chrono
 
 from PyQt6.QtCore import Qt, QRectF, QPointF
 from PyQt6.QtGui import QColor, QPixmap, QPainter, QPen, QPainterPath, QIcon
-from PyQt6.QtWidgets import QFileDialog, QColorDialog
+from PyQt6.QtWidgets import QColorDialog
+from mixins.file_dialog import MediaFileDialog
 from translations import tr
 from utils import format_chrono_time
 
@@ -280,9 +281,12 @@ class DrawingMixin(DrawingMixinBase):
         self.view.scene().render(painter, QRectF(rect), QRectF(rect))
         painter.end()
 
-        filePath, _ = QFileDialog.getSaveFileName(
-            self, tr('save_screenshot'), "boomerang_analysis.png",
-            tr('image_files') + " (*.png *.jpg)"
+        filePath = MediaFileDialog.get_save_file(
+            self,
+            getattr(self, 'config', {}),
+            title=tr('save_screenshot'),
+            default_name="boomerang_analysis.png",
+            filters=[(f"{tr('image_files')} (*.png *.jpg)", ('.png', '.jpg'))],
         )
         if filePath:
             out_pixmap.save(filePath)

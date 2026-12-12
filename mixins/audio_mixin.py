@@ -73,16 +73,19 @@ class AudioMixin:
     def setup_media_player_intercept(self):
         if not hasattr(self, 'mediaPlayer') or self.mediaPlayer is None:
             return
+        if hasattr(self.mediaPlayer, 'set_position_handler'):
+            self.mediaPlayer.set_position_handler(self)
 
-        # Prevent double interception which leads to infinite recursion
-        if getattr(self.mediaPlayer.setPosition, '__func__', None) == self.custom_set_position.__func__:
-            return
+    def _raw_set_position(self, pos_ms):
+        if hasattr(self.mediaPlayer, 'raw_set_position'):
+            self.mediaPlayer.raw_set_position(pos_ms)
+        else:
+            self.mediaPlayer.setPosition(int(pos_ms))
 
-        self.orig_set_position = self.mediaPlayer.setPosition
-        self.orig_position = self.mediaPlayer.position
-
-        self.mediaPlayer.setPosition = self.custom_set_position
-        self.mediaPlayer.position = self.custom_position
+    def _raw_position(self):
+        if hasattr(self.mediaPlayer, 'raw_position'):
+            return self.mediaPlayer.raw_position()
+        return self.mediaPlayer.position()
 
     def _load_audio_source(self, path, target_pos_ms=None, auto_play=False, is_chunk_switch=False):
         """Load a media source and defer seek/play until QMediaPlayer reaches LoadedMedia."""
@@ -149,7 +152,7 @@ class AudioMixin:
         if dur > 0:
             rel_pos = min(rel_pos, max(0, dur - 1))
 
-        self.orig_set_position(rel_pos)
+        self._raw_set_position(rel_pos)
 
         speed_slider = getattr(self, 'speedSlider', None)
         if speed_slider is not None:
@@ -204,7 +207,7 @@ class AudioMixin:
             dur = self.mediaPlayer.duration()
             if dur > 0:
                 pos = min(pos, max(0, dur - 1))
-            self.orig_set_position(pos)
+            self._raw_set_position(pos)
             return
 
         if self.audio_start_ms <= pos_ms <= self.audio_end_ms + 50:
@@ -212,7 +215,7 @@ class AudioMixin:
             dur = self.mediaPlayer.duration()
             if dur > 0:
                 rel_pos = min(rel_pos, max(0, dur - 1))
-            self.orig_set_position(rel_pos)
+            self._raw_set_position(rel_pos)
         else:
             if hasattr(self, 'audio_extract_thread') and self.audio_extract_thread and self.audio_extract_thread.isRunning():
                 if getattr(self, 'pending_audio_start_ms', 0.0) <= pos_ms <= getattr(self, 'pending_audio_end_ms', 0.0) + 50:
@@ -238,8 +241,8 @@ class AudioMixin:
 
     def custom_position(self):
         if self.active_original_path is not None and os.path.exists(self.active_original_path):
-            return self.orig_position() + self.audio_start_ms
-        return self.orig_position()
+            return self._raw_position() + self.audio_start_ms
+        return self._raw_position()
 
     def update_duration(self, duration):
         if (getattr(self, 'is_loading_audio_chunk', False)
@@ -371,10 +374,12 @@ class AudioMixin:
         except AttributeError:
             pass
 
-    def load_video(self, filePath):
+    def load_video(self, filePath, async_probe=True):
         self.cleanup_temp_audio()
-        super().load_video(filePath)
+        super().load_video(filePath, async_probe=async_probe)
 
+    def _on_media_ready(self, filePath):
+        super()._on_media_ready(filePath)
         is_static_image = (
             filePath.lower().endswith(('.jpg', '.jpeg', '.png', '.bmp', '.webp', '.tiff'))
             and not getattr(self, 'is_motion_photo', False)

@@ -103,12 +103,12 @@ class FullscreenUIMixin:
             def _refresh_after_fullscreen():
                 if not self.is_full_screen:
                     return
-                has_pixmap = hasattr(self, 'pixmapItem') and self.pixmapItem and not self.pixmapItem.pixmap().isNull()
+                has_pixmap = hasattr(self, 'pixmapItem') and self.pixmapItem and self.pixmapItem.hasFrame()
                 vw = self.view.viewport().width() if hasattr(self, 'view') else 0
                 vh = self.view.viewport().height() if hasattr(self, 'view') else 0
                 logger.debug(f"[DEBUG _refresh_fs] is_fs={self.is_full_screen}, has_pixmap={has_pixmap}, viewport={vw}x{vh}, zoom={getattr(self, 'zoomLevel', '?')}")
                 if hasattr(self, 'view') and hasattr(self, 'pixmapItem') and self.pixmapItem:
-                    if not self.pixmapItem.pixmap().isNull():
+                    if self.pixmapItem.hasFrame():
                         if getattr(self, 'zoomLevel', 1.0) == 1.0:
                             self.fit_view_to_frame()
                             logger.debug(f"[DEBUG _refresh_fs] fit done, viewport now={self.view.viewport().width()}x{self.view.viewport().height()}")

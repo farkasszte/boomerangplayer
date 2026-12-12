@@ -1,6 +1,7 @@
 import os
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QLabel, QFileDialog, QColorDialog
+from PyQt6.QtWidgets import QLabel, QColorDialog
+from mixins.file_dialog import MediaFileDialog
 from PyQt6.QtGui import QColor, QPainter, QFont
 from translations import tr
 from utils import parse_subtitle_file, get_embedded_subtitles_info, extract_embedded_subtitle, parse_srt
@@ -264,8 +265,13 @@ class SubtitleMixin:
 
     def browse_subtitle_file(self):
         title = tr('load_subtitle_file')
-        filter_str = f"{tr('subtitle_files')} (*.srt *.vtt *.ass *.ssa *.sub)"
-        filepath, _ = QFileDialog.getOpenFileName(self, title, "", filter_str)
+        filter_label = f"{tr('subtitle_files')} (*.srt *.vtt *.ass *.ssa *.sub)"
+        filepath = MediaFileDialog.get_open_file(
+            self,
+            getattr(self, 'config', {}),
+            title=title,
+            filters=[(filter_label, ('.srt', '.vtt', '.ass', '.ssa', '.sub'))],
+        )
         if filepath:
             self.load_subtitles(filepath)
 

@@ -95,10 +95,18 @@ class PlaylistCrudMixin:
         """)
 
     def recreate_media_player(self):
+        if hasattr(self, '_pending_media_source'):
+            self._pending_media_source = None
+
+        if hasattr(self, 'mediaPlayer') and self.mediaPlayer and hasattr(self.mediaPlayer, 'recreate_player'):
+            self.mediaPlayer.recreate_player(getattr(self, 'audioOutput', None))
+            if hasattr(self, 'setup_media_player_intercept'):
+                self.setup_media_player_intercept()
+            return
+
         from PyQt6 import sip
         from PyQt6.QtMultimedia import QMediaPlayer
-        
-        # Destroy current player to force release of Windows file locks
+
         if hasattr(self, 'mediaPlayer') and self.mediaPlayer:
             try:
                 self.mediaPlayer.stop()
@@ -108,16 +116,12 @@ class PlaylistCrudMixin:
                     sip.delete(self.mediaPlayer)
             except Exception as e:
                 print(f"Error deleting mediaPlayer: {e}")
-                
-        # Re-create and bind to existing audioOutput
+
         self.mediaPlayer = QMediaPlayer()
         self.mediaPlayer.setPitchCompensation(True)
         if hasattr(self, 'audioOutput') and self.audioOutput:
             self.mediaPlayer.setAudioOutput(self.audioOutput)
-        if hasattr(self, '_pending_media_source'):
-            self._pending_media_source = None
 
-        # Reconnect signals
         self.mediaPlayer.durationChanged.connect(self.update_duration)
         self.mediaPlayer.playbackStateChanged.connect(self.handle_state_change)
         self.mediaPlayer.mediaStatusChanged.connect(self.handle_status_change)

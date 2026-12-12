@@ -9,71 +9,132 @@ from PyQt6.QtNetwork import QUdpSocket, QHostAddress
 
 
 class IPCSyncMixin:
+    DEFAULT_SYNC_PORT = 28357
+    DEFAULT_SYNC_GROUP = "239.255.43.21"
+
     def init_ipc_sync(self):
         self.sync_instance_id = uuid.uuid4().hex
         self.sync_offset = None
         self._block_broadcast = False
-        
-        # Create UDP socket
-        self.udp_socket = QUdpSocket(self)
-        
-        # Bind to port 28357 with share and reuse flags on AnyIPv4 to receive multicast
-        self.udp_socket.bind(
-            QHostAddress(QHostAddress.SpecialAddress.AnyIPv4), 
-            28357, 
-            QUdpSocket.BindFlag.ShareAddress | QUdpSocket.BindFlag.ReuseAddressHint
-        )
-        
-        # Join local-scoped multicast group
-        self.multicast_group = QHostAddress("239.255.43.21")
-        self.udp_socket.joinMulticastGroup(self.multicast_group)
-        
-        self.udp_socket.readyRead.connect(self.handle_incoming_sync)
+        self.ipc_sync_ok = False
+        self.ipc_sync_error = ""
+        self.udp_socket = None
+        self._bind_ipc_socket()
+
+    def _get_sync_endpoint(self):
+        cfg = getattr(self, 'config', None) or {}
+        try:
+            port = int(cfg.get('ipc_sync_port', self.DEFAULT_SYNC_PORT))
+        except (TypeError, ValueError):
+            port = self.DEFAULT_SYNC_PORT
+        port = max(1024, min(65535, port))
+        group = str(cfg.get('ipc_sync_group', self.DEFAULT_SYNC_GROUP) or self.DEFAULT_SYNC_GROUP)
+        return group, port
+
+    def _bind_ipc_socket(self):
         import logging
-        logging.getLogger("BoomerangPlayer").info(f"[IPCSync] Bound UDP socket and joined multicast 239.255.43.21 on port 28357. Instance ID: {self.sync_instance_id}")
+        log = logging.getLogger("BoomerangPlayer")
+
+        if getattr(self, 'udp_socket', None) is not None:
+            try:
+                self.udp_socket.readyRead.disconnect()
+            except (TypeError, RuntimeError):
+                pass
+            try:
+                if hasattr(self, 'multicast_group'):
+                    self.udp_socket.leaveMulticastGroup(self.multicast_group)
+                self.udp_socket.close()
+                self.udp_socket.deleteLater()
+            except Exception:
+                pass
+            self.udp_socket = None
+
+        group_str, port = self._get_sync_endpoint()
+        self.ipc_sync_port = port
+        self.multicast_group = QHostAddress(group_str)
+
+        sock = QUdpSocket(self)
+        self.udp_socket = sock
+
+        bound = sock.bind(
+            QHostAddress(QHostAddress.SpecialAddress.AnyIPv4),
+            port,
+            QUdpSocket.BindFlag.ShareAddress | QUdpSocket.BindFlag.ReuseAddressHint,
+        )
+        if not bound:
+            self.ipc_sync_ok = False
+            self.ipc_sync_error = sock.errorString() or f"Failed to bind UDP port {port}"
+            log.warning(f"[IPCSync] {self.ipc_sync_error}")
+            if hasattr(self, 'update_sync_lock_button_style'):
+                self.update_sync_lock_button_style()
+            return False
+
+        joined = sock.joinMulticastGroup(self.multicast_group)
+        if not joined:
+            self.ipc_sync_ok = False
+            self.ipc_sync_error = sock.errorString() or f"Failed to join multicast group {group_str}"
+            log.warning(f"[IPCSync] {self.ipc_sync_error}")
+        else:
+            self.ipc_sync_ok = True
+            self.ipc_sync_error = ""
+            log.info(
+                f"[IPCSync] Bound UDP socket and joined multicast {group_str} "
+                f"on port {port}. Instance ID: {self.sync_instance_id}"
+            )
+
+        sock.readyRead.connect(self.handle_incoming_sync)
         if hasattr(self, 'update_sync_lock_button_style'):
             self.update_sync_lock_button_style()
+        return self.ipc_sync_ok
+
+    def reinit_ipc_sync(self, port=None, group=None):
+        """Re-bind the UDP sync socket on a new port/channel and reset sync offset."""
+        cfg = getattr(self, 'config', None)
+        if cfg is not None:
+            if port is not None:
+                cfg['ipc_sync_port'] = int(port)
+            if group is not None:
+                cfg['ipc_sync_group'] = str(group)
+        self.sync_offset = None
+        return self._bind_ipc_socket()
 
     def broadcast_sync_event(self, action, value=None):
-        if not getattr(self, 'isSyncLocked', False) or getattr(self, '_block_broadcast', False):
+        if (
+            not getattr(self, 'isSyncLocked', False)
+            or getattr(self, '_block_broadcast', False)
+            or not getattr(self, 'udp_socket', None)
+            or not getattr(self, 'ipc_sync_ok', True)
+        ):
             return
-            
+
         payload = {
             "sender_id": self.sync_instance_id,
             "action": action,
             "value": value,
             "frame": getattr(self, 'current_cache_index', 0)
         }
-        
+
         data = json.dumps(payload).encode('utf-8')
-        
-        # Send multicast datagram to all local instances on port 28357
-        self.udp_socket.writeDatagram(
-            data, 
-            self.multicast_group, 
-            28357
-        )
+        _, port = self._get_sync_endpoint()
+        self.udp_socket.writeDatagram(data, self.multicast_group, port)
 
     def force_frame_sync_broadcast(self):
-        # Reset local offset to 0 as we are aligning everything to our current frame
+        if not getattr(self, 'ipc_sync_ok', True):
+            return
         self.sync_offset = 0
-        
+
         payload = {
             "sender_id": self.sync_instance_id,
             "action": "force_frame_sync",
             "value": None,
             "frame": getattr(self, 'current_cache_index', 0)
         }
-        
+
         data = json.dumps(payload).encode('utf-8')
-        
-        # Broadcast via multicast
-        if hasattr(self, 'multicast_group') and hasattr(self, 'udp_socket'):
-            self.udp_socket.writeDatagram(
-                data, 
-                self.multicast_group, 
-                28357
-            )
+
+        if hasattr(self, 'multicast_group') and getattr(self, 'udp_socket', None):
+            _, port = self._get_sync_endpoint()
+            self.udp_socket.writeDatagram(data, self.multicast_group, port)
             import logging
             logging.getLogger("BoomerangPlayer").info(f"[IPCSync] Broadcasted force_frame_sync at frame: {payload['frame']}")
 

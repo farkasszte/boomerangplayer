@@ -6,7 +6,7 @@ from PyQt6.QtGui import (QPainter, QPen, QColor, QPainterPath,
                          QPainterPathStroker, QFont, QPixmap, QImage)
 from PyQt6.QtWidgets import (QGraphicsView, QInputDialog, QGraphicsPathItem, 
                              QGraphicsTextItem, QGraphicsEllipseItem, QGraphicsItemGroup,
-                             QGraphicsScene, QFileDialog, QGraphicsPixmapItem, QDialog)
+                             QGraphicsScene, QGraphicsPixmapItem, QDialog)
 
 from translations import tr
 from components.watermark_dialog import WatermarkPropertiesDialog

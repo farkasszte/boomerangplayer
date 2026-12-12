@@ -74,6 +74,8 @@ class PlaylistMenuMixin:
 
             # Motion JPG export actions
             filePath = item.data(Qt.ItemDataRole.UserRole)
+            if filePath and hasattr(self, 'load_comparison_video'):
+                menu.addAction(tr('compare_load'), lambda: self.load_comparison_video(filePath))
             
             import os
             is_current = False
@@ -109,13 +111,16 @@ class PlaylistMenuMixin:
         return mjpeg_items
 
     def bulk_export_motion_jpg_photos(self, mjpeg_items):
-        from PyQt6.QtWidgets import QFileDialog, QMessageBox
+        from PyQt6.QtWidgets import QMessageBox
+        from mixins.file_dialog import MediaFileDialog
         import os
 
         if not mjpeg_items:
             return
 
-        export_dir = QFileDialog.getExistingDirectory(self, tr('select_folder'))
+        export_dir = MediaFileDialog.get_existing_directory(
+            self, getattr(self, 'config', {}), title=tr('select_folder')
+        )
         if not export_dir:
             return
 
@@ -147,13 +152,16 @@ class PlaylistMenuMixin:
             )
 
     def bulk_export_motion_jpg_videos(self, mjpeg_items):
-        from PyQt6.QtWidgets import QFileDialog, QMessageBox
+        from PyQt6.QtWidgets import QMessageBox
+        from mixins.file_dialog import MediaFileDialog
         import os
 
         if not mjpeg_items:
             return
 
-        export_dir = QFileDialog.getExistingDirectory(self, tr('select_folder'))
+        export_dir = MediaFileDialog.get_existing_directory(
+            self, getattr(self, 'config', {}), title=tr('select_folder')
+        )
         if not export_dir:
             return
 
@@ -186,7 +194,8 @@ class PlaylistMenuMixin:
             )
 
     def export_motion_jpg_photo(self, item):
-        from PyQt6.QtWidgets import QFileDialog, QMessageBox
+        from PyQt6.QtWidgets import QMessageBox
+        from mixins.file_dialog import MediaFileDialog
         from utils import get_embedded_video_offset
         import os
 
@@ -203,11 +212,13 @@ class PlaylistMenuMixin:
         base, ext = os.path.splitext(os.path.basename(filePath))
         default_name = f"{base}_photo.jpg"
 
-        save_path, _ = QFileDialog.getSaveFileName(
+        save_path = MediaFileDialog.get_save_file(
             self,
-            tr('export_photo'),
-            os.path.join(os.path.dirname(filePath), default_name),
-            "JPEG Image (*.jpg *.jpeg);;All Files (*)"
+            getattr(self, 'config', {}),
+            title=tr('export_photo'),
+            default_name=default_name,
+            initial_dir=os.path.dirname(filePath),
+            filters=[("JPEG Image (*.jpg *.jpeg)", ('.jpg', '.jpeg')), ("All Files (*)", ())],
         )
 
         if save_path:
@@ -220,7 +231,8 @@ class PlaylistMenuMixin:
                 QMessageBox.critical(self, tr('error') or "Error", tr('export_photo_failed') + str(e))
 
     def export_motion_jpg_video(self, item):
-        from PyQt6.QtWidgets import QFileDialog, QMessageBox
+        from PyQt6.QtWidgets import QMessageBox
+        from mixins.file_dialog import MediaFileDialog
         from utils import get_embedded_video_offset
         import os
 
@@ -237,11 +249,13 @@ class PlaylistMenuMixin:
         base, ext = os.path.splitext(os.path.basename(filePath))
         default_name = f"{base}_video.mp4"
 
-        save_path, _ = QFileDialog.getSaveFileName(
+        save_path = MediaFileDialog.get_save_file(
             self,
-            tr('export_video'),
-            os.path.join(os.path.dirname(filePath), default_name),
-            "MP4 Video (*.mp4);;All Files (*)"
+            getattr(self, 'config', {}),
+            title=tr('export_video'),
+            default_name=default_name,
+            initial_dir=os.path.dirname(filePath),
+            filters=[("MP4 Video (*.mp4)", ('.mp4',)), ("All Files (*)", ())],
         )
 
         if save_path:

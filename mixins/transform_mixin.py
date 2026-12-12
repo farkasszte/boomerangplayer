@@ -78,7 +78,7 @@ class TransformMixin(TransformMixinBase):
         """Reset video zoom and pan back to 100% (fit cleanly in the viewport)."""
         has_frame = (
             hasattr(self, 'pixmapItem') and self.pixmapItem is not None
-            and not self.pixmapItem.pixmap().isNull()
+            and self.pixmapItem.hasFrame()
         )
         if has_frame:
             self.fit_view_to_frame()
@@ -188,10 +188,13 @@ class TransformMixin(TransformMixinBase):
         """
         if not getattr(self, 'view', None) or not getattr(self, 'pixmapItem', None):
             return
-        pix = self.pixmapItem.pixmap()
-        if pix.isNull():
+        if not self.pixmapItem.hasFrame():
             return
         item_rect = self.pixmapItem.sceneBoundingRect()
+        if (getattr(self, 'compare_mode', 'off') == 'side_by_side'
+                and getattr(self, 'comparePixmapItem', None) is not None
+                and self.comparePixmapItem.isVisible()):
+            item_rect = item_rect.united(self.comparePixmapItem.sceneBoundingRect())
         if item_rect.isEmpty():
             return
 
@@ -233,12 +236,12 @@ class TransformMixin(TransformMixinBase):
         if not hasattr(self, 'pixmapItem') or self.pixmapItem is None:
             return
 
-        pix = self.pixmapItem.pixmap()
-        if pix.isNull():
+        if not self.pixmapItem.hasFrame():
             return
 
-        cx = pix.width() / 2.0
-        cy = pix.height() / 2.0
+        fsize = self.pixmapItem.frameSize()
+        cx = fsize.width() / 2.0
+        cy = fsize.height() / 2.0
 
         transform = QTransform()
         transform.translate(cx, cy)
@@ -259,16 +262,19 @@ class TransformMixin(TransformMixinBase):
 
         if hasattr(self, 'view') and self.view:
             current_state = (
-                pix.width(), pix.height(),
+                fsize.width(), fsize.height(),
                 self.rotationAngle, self.isMirrored, self.isMirroredVertical
             )
             if current_state != self.last_transform_state:
                 self.last_transform_state = current_state
-                max_dim = max(pix.width(), pix.height()) * 2
+                max_dim = max(fsize.width(), fsize.height()) * 2
                 self.view.setSceneRect(-max_dim, -max_dim, max_dim * 4, max_dim * 4)
 
             if fit:
                 self.fit_view_to_frame()
+
+            if hasattr(self, 'update_compare_frame') and getattr(self, 'compare_mode', 'off') != 'off':
+                self.update_compare_frame()
 
             self.update_loading_overlay_geometry()
 
@@ -284,8 +290,7 @@ class TransformMixin(TransformMixinBase):
         geom = QRect(0, 0, self.view.width(), self.view.height())
 
         if hasattr(self, 'pixmapItem') and self.pixmapItem:
-            pix = self.pixmapItem.pixmap()
-            if pix and not pix.isNull():
+            if self.pixmapItem.hasFrame():
                 scene_rect = self.pixmapItem.sceneBoundingRect()
                 viewport_rect = self.view.mapFromScene(scene_rect).boundingRect()
                 if viewport_rect.isValid() and viewport_rect.width() > 0 and viewport_rect.height() > 0:
@@ -307,7 +312,7 @@ class TransformMixin(TransformMixinBase):
         super().resizeEvent(event)
         
         if (hasattr(self, 'pixmapItem') and self.pixmapItem
-                and not self.pixmapItem.pixmap().isNull()
+                and self.pixmapItem.hasFrame()
                 and self.view
                 and getattr(self, 'zoomLevel', 1.0) == 1.0):
             if not hasattr(self, '_fit_in_view_timer'):
@@ -320,7 +325,7 @@ class TransformMixin(TransformMixinBase):
 
     def _do_fit_in_view(self):
         if (hasattr(self, 'pixmapItem') and self.pixmapItem
-                and not self.pixmapItem.pixmap().isNull()
+                and self.pixmapItem.hasFrame()
                 and self.view
                 and getattr(self, 'zoomLevel', 1.0) == 1.0):
             self.fit_view_to_frame()

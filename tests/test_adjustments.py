@@ -85,3 +85,11 @@ def test_rejects_a_buffer_that_does_not_fit_the_frame():
 def test_rejects_an_empty_frame():
     with pytest.raises(ValueError):
         apply_adjustments(b'', 0, 0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0)
+
+
+def test_apply_software_adjustments_inplace():
+    from utils import apply_software_adjustments
+    arr = frame(20, 12, 10)
+    orig_alpha = arr[:, :, 3].copy()
+    apply_software_adjustments(arr, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0)
+    assert np.array_equal(arr[:, :, 3], orig_alpha)

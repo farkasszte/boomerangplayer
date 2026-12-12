@@ -186,8 +186,11 @@ class AdjustmentMixin(AdjustmentMixinBase):
                         image.load(data)
                     if not image.isNull():
                         decoded_cache[target_index] = image
-                        if len(decoded_cache) > 24:
-                            del decoded_cache[next(iter(decoded_cache))]
+                        while len(decoded_cache) > 48:
+                            farthest_key = max(decoded_cache.keys(), key=lambda k: abs(k - target_index))
+                            del decoded_cache[farthest_key]
+                        if hasattr(self, '_schedule_frame_predecode') and getattr(self, 'is_playing', False):
+                            self._schedule_frame_predecode(target_index)
 
             if gpu_enabled:
                 if self.pixmapItem is not None:
@@ -257,3 +260,5 @@ class AdjustmentMixin(AdjustmentMixinBase):
 
         if hasattr(self, 'update_subtitles_for_current_time'):
             self.update_subtitles_for_current_time()
+        if hasattr(self, 'update_compare_frame') and getattr(self, 'compare_mode', 'off') != 'off':
+            self.update_compare_frame()

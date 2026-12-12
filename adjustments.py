@@ -112,6 +112,21 @@ def apply_adjustments(buf: bytes, width: int, height: int,
         arr[:, :, :3] = 255 - arr[:, :, :3]
 
     return arr.tobytes()
+
+
+def apply_adjustments_inplace(buf: bytearray, width: int, height: int,
+                              b: float, c: float, g: float, s: float,
+                              hue_val: float, temp_val: float,
+                              exposure_mult: float, invert_val: float,
+                              sharpen_val: float, blur_val: float) -> None:
+    """Apply adjustments to an RGBA bytearray in-place (Python fallback)."""
+    out = apply_adjustments(
+        bytes(buf), width, height, b, c, g, s, hue_val, temp_val,
+        exposure_mult, invert_val, sharpen_val, blur_val,
+    )
+    buf[:] = out
+
+
 # >>> rust-anything: adjustments-rs is on. `rust-anything disable ./rust/adjustments-rs` removes this block.
 def _rust_anything_adjustments_rs():
     import importlib, os, sys
@@ -128,7 +143,12 @@ def _rust_anything_adjustments_rs():
         return
     finally:
         sys.path.remove(at)
-    globals().update({name: getattr(native, name) for name in ["apply_adjustments"]})
+    updates = {}
+    for name in ["apply_adjustments", "apply_adjustments_inplace"]:
+        fn = getattr(native, name, None)
+        if fn is not None:
+            updates[name] = fn
+    globals().update(updates)
 
 
 _rust_anything_adjustments_rs()

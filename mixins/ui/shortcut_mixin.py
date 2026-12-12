@@ -65,11 +65,26 @@ class ShortcutUIMixin:
             self.isSyncLocked = checked
         else:
             self.isSyncLocked = not self.isSyncLocked
-            
+
         self.sync_offset = None
+        if self.isSyncLocked and not getattr(self, 'ipc_sync_ok', True):
+            self.isSyncLocked = False
+            self.update_sync_lock_button_style()
+            from qfluentwidgets import InfoBar, InfoBarPosition
+            from translations import tr
+            InfoBar.warning(
+                title=tr('sync_title'),
+                content=tr('sync_socket_error').format(error=getattr(self, 'ipc_sync_error', 'UDP error')),
+                orient=Qt.Orientation.Horizontal,
+                isClosable=True,
+                position=InfoBarPosition.TOP,
+                duration=4000,
+                parent=self,
+            )
+            return
+
         self.update_sync_lock_button_style()
         if self.isSyncLocked:
-            
             self.broadcast_sync_event("sync_state", self.current_cache_index)
 
     def update_sync_lock_button_style(self):
@@ -77,3 +92,8 @@ class ShortcutUIMixin:
             self.lockSyncToggle.blockSignals(True)
             self.lockSyncToggle.setChecked(self.isSyncLocked)
             self.lockSyncToggle.blockSignals(False)
+            if not getattr(self, 'ipc_sync_ok', True) and getattr(self, 'ipc_sync_error', ''):
+                from translations import tr
+                self.lockSyncToggle.setToolTip(
+                    tr('sync_socket_error').format(error=self.ipc_sync_error)
+                )

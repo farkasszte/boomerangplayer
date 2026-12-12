@@ -409,5 +409,22 @@ TRANSLATIONS_HU = {
     'key_up': 'Fel',
     'key_down': 'Le',
     'invalid_motion_jpg': 'Ez nem érvényes Motion JPG fájl.',
-    'export_photo_failed': 'A fotó exportálása sikertelen: '
+    'export_photo_failed': 'A fotó exportálása sikertelen: ',
+
+    # Indítási eszközök, IPC csatorna és videó-összehasonlítás
+    'ffmpeg_missing_title': 'Hiányzó médiaeszközök',
+    'ffmpeg_missing_msg': 'A következő eszköz nem található: {tools}. A képkockák kinyerése és az exportálás csak az FFmpeg megléte mellett működik.',
+    'sync_channel': 'Szinkron csatorna',
+    'sync_socket_error': 'A hálózati szinkron aljzat nem elérhető ({error}).',
+    'compare_title': 'Videó-összehasonlítás',
+    'compare_mode': 'Összehasonlítás mód',
+    'compare_off': 'Ki',
+    'compare_side_by_side': 'Egymás mellett',
+    'compare_onion_skin': 'Áttetsző réteg',
+    'compare_load': 'Összehasonlító videó betöltése',
+    'compare_clear': 'Összehasonlítás törlése',
+    'compare_opacity': 'Réteg átlátszósága',
+    'compare_split': 'Elválasztó pozíció',
+    'compare_offset': 'Képkocka eltolás',
+    'compare_select_video': 'Összehasonlító videó kiválasztása',
 }

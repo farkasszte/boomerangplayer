@@ -4,7 +4,7 @@ Dialogs used by MarkerMixin: MarkersDialog, SaveFrameOptionsDialog, SaveLoopOpti
 
 import os
 import subprocess
-from PyQt6.QtWidgets import QDialog, QListWidget, QListWidgetItem, QHBoxLayout, QVBoxLayout, QLabel, QWidget, QFileDialog, QGridLayout, QComboBox
+from PyQt6.QtWidgets import QDialog, QListWidget, QListWidgetItem, QHBoxLayout, QVBoxLayout, QLabel, QWidget, QGridLayout, QComboBox
 from PyQt6.QtGui import QIntValidator, QImage, QPixmap
 from PyQt6.QtCore import Qt, QSize
 from qfluentwidgets import ToolButton, FluentIcon, PushButton, LineEdit, CaptionLabel
