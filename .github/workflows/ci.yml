@@ -19,6 +19,9 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
+      - name: Set up FFmpeg
+        uses: FedericoCarboni/setup-ffmpeg@v3
+
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
@@ -26,9 +29,7 @@ jobs:
           pip install pytest==9.1.1
 
       - name: Run pytest suite
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: pytest -v
+        run: python -m pytest -v
 
   rust-checks:
     runs-on: windows-latest

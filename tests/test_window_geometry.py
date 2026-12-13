@@ -20,11 +20,30 @@ class MockScreen:
 
 class TestWindowGeometry(unittest.TestCase):
     def test_current_screen_geometry(self):
+        from PyQt6.QtGui import QCursor
         w = PlayerWindow()
-        # On user's 1920x1080 display (available height ~1032)
-        # It should detect >= 1920 and set size to 1440 x 810
-        self.assertEqual(w.width(), 1440)
-        self.assertEqual(w.height(), 810)
+        screen = QApplication.screenAt(QCursor.pos()) or QApplication.primaryScreen()
+        avail = screen.availableGeometry()
+        sw, sh = avail.width(), avail.height()
+        if sw >= 3840:
+            ew, eh = 2560, 1440
+        elif sw >= 2560:
+            ew, eh = 1920, 1080
+        elif sw >= 1920:
+            ew, eh = 1440, 810
+        elif sw >= 1600:
+            ew, eh = 1280, 720
+        elif sw >= 1280:
+            ew, eh = 1024, 576
+        else:
+            ew, eh = 960, 540
+        max_w, max_h = int(sw * 0.9), int(sh * 0.9)
+        if ew > max_w or eh > max_h:
+            scale = min(max_w / ew, max_h / eh)
+            ew = int(ew * scale)
+            eh = int(eh * scale)
+        self.assertEqual(w.width(), ew)
+        self.assertEqual(w.height(), eh)
 
     def test_resolution_tiers(self):
         w = PlayerWindow()

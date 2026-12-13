@@ -169,7 +169,7 @@ class TestUIRendering(unittest.TestCase):
 
     def test_win32_taskbar_icon_and_appwindow_style(self):
         self.assertFalse(self.win.windowIcon().isNull())
-        if sys.platform == 'win32':
+        if sys.platform == 'win32' and app.platformName() != 'offscreen':
             import ctypes
             import win32con
             import win32gui
