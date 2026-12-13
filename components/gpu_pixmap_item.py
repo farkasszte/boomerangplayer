@@ -1,7 +1,7 @@
 import math
 import numpy as np
 from PyQt6.QtCore import Qt, QRectF
-from PyQt6.QtGui import QImage, QMatrix4x4, QPixmap, QVector2D
+from PyQt6.QtGui import QImage, QMatrix4x4, QPixmap, QVector2D, QPainterPath
 from PyQt6.QtWidgets import QGraphicsPixmapItem
 from PyQt6.QtOpenGLWidgets import QOpenGLWidget
 from PyQt6.QtOpenGL import QOpenGLShaderProgram, QOpenGLShader, QOpenGLTexture, QOpenGLFunctions_2_1
@@ -54,6 +54,18 @@ class GPUPixmapItem(QGraphicsPixmapItem):
             return QRectF(0.0, 0.0, float(self.current_image.width()), float(self.current_image.height()))
         return super().boundingRect()
 
+    def shape(self):
+        if not self.current_image.isNull():
+            path = QPainterPath()
+            path.addRect(self.boundingRect())
+            return path
+        return super().shape()
+
+    def contains(self, point):
+        if not self.current_image.isNull():
+            return self.boundingRect().contains(point)
+        return super().contains(point)
+
     def hasFrame(self) -> bool:
         return not self.current_image.isNull() or not super().pixmap().isNull()
 
@@ -70,9 +82,15 @@ class GPUPixmapItem(QGraphicsPixmapItem):
 
     def setImage(self, image):
         if not image.isNull():
-            self.current_image = image.convertToFormat(QImage.Format.Format_RGBA8888)
+            old_w = self.current_image.width() if not self.current_image.isNull() else 0
+            old_h = self.current_image.height() if not self.current_image.isNull() else 0
+            rgba = image.convertToFormat(QImage.Format.Format_RGBA8888)
+            if rgba.width() != old_w or rgba.height() != old_h:
+                self.prepareGeometryChange()
+            self.current_image = rgba
             if self.gpu_enabled:
-                # Defer QPixmap conversion unless non-GL fallback or pixmap() readback is needed.
+                # Defer QPixmap conversion unless pixmap() is explicitly requested;
+                # prepareGeometryChange() + shape() keep QGraphicsScene's BSP index accurate.
                 self._fallback_pixmap_dirty = True
             else:
                 super().setPixmap(QPixmap.fromImage(self.current_image))
@@ -80,6 +98,8 @@ class GPUPixmapItem(QGraphicsPixmapItem):
             self._new_image_loaded = True
             self.update()
         else:
+            if not self.current_image.isNull():
+                self.prepareGeometryChange()
             self.current_image = QImage()
             self._fallback_pixmap_dirty = False
             super().setPixmap(QPixmap())
@@ -220,25 +240,31 @@ class GPUPixmapItem(QGraphicsPixmapItem):
             self._v_loc = self.shader.attributeLocation("vertex")
             self._t_loc = self.shader.attributeLocation("texCoord")
  
+    def _paint_fallback(self, painter, option, widget):
+        if not self.current_image.isNull():
+            painter.drawImage(
+                QRectF(0.0, 0.0, float(self.current_image.width()), float(self.current_image.height())),
+                self.current_image,
+            )
+        else:
+            super().paint(painter, option, widget)
+
     def paint(self, painter, option, widget):
         native_painting_active = False
         try:
             if not self.gpu_enabled or self.current_image.isNull():
-                self.pixmap()
-                super().paint(painter, option, widget)
+                self._paint_fallback(painter, option, widget)
                 return
 
             # Ensure we are rendering in an OpenGL context
             if not isinstance(widget, QOpenGLWidget):
-                self.pixmap()
-                super().paint(painter, option, widget)
+                self._paint_fallback(painter, option, widget)
                 return
 
             self._init_shader()
             
             if not self.shader or not self.shader.isLinked():
-                self.pixmap()
-                super().paint(painter, option, widget)
+                self._paint_fallback(painter, option, widget)
                 return
 
             img = self.current_image
@@ -339,4 +365,4 @@ class GPUPixmapItem(QGraphicsPixmapItem):
                     pass
             # Fallback to standard painting on error
             print(f"Shader paint error: {e}")
-            super().paint(painter, option, widget)
+            self._paint_fallback(painter, option, widget)

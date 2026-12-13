@@ -240,6 +240,29 @@ class TestUIRendering(unittest.TestCase):
             if os.path.exists(tmp):
                 os.remove(tmp)
 
+    def test_gpu_pixmap_item_remains_indexed_across_zoom_and_pan(self):
+        from PyQt6.QtGui import QImage
+
+        self.win.pixmapItem.setImage(QImage())
+        img = QImage(1920, 1080, QImage.Format.Format_RGBA8888)
+        img.fill(0xFF2288CC)
+        self.win.pixmapItem.gpu_enabled = True
+        self.win.pixmapItem.setImage(img)
+        self.win.apply_transformations(fit=True)
+        app.processEvents()
+
+        for z in (100, 140, 200, 300, 500, 1000):
+            self.win.update_zoom(z)
+            for cx, cy in ((960, 540), (1700, 950), (150, 150)):
+                self.win.view.centerOn(cx, cy)
+                app.processEvents()
+                vp_scene = self.win.view.mapToScene(self.win.view.viewport().rect()).boundingRect()
+                self.assertIn(
+                    self.win.pixmapItem,
+                    self.win.scene.items(vp_scene),
+                    f"GPUPixmapItem missing from BSP scene items at zoom={z}, center=({cx},{cy})"
+                )
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -5,6 +5,7 @@ AdjustmentMixin — image/video pixel adjustments (brightness, contrast, gamma, 
 
 import os
 import logging
+from collections import OrderedDict
 import numpy as np
 from PyQt6.QtGui import QImage, QPixmap, QPainter, QColor, QFont
 from PyQt6.QtCore import Qt, QRectF, QBuffer, QIODevice
@@ -173,11 +174,13 @@ class AdjustmentMixin(AdjustmentMixinBase):
             if target_index != getattr(self, '_last_rendered_index', -1) or not gpu_enabled:
                 decoded_cache = getattr(self, '_decoded_image_cache', None)
                 if decoded_cache is None:
-                    self._decoded_image_cache = {}
+                    self._decoded_image_cache = OrderedDict()
                     decoded_cache = self._decoded_image_cache
 
                 if target_index in decoded_cache:
                     image = decoded_cache[target_index]
+                    if isinstance(decoded_cache, OrderedDict):
+                        decoded_cache.move_to_end(target_index)
                 else:
                     image = QImage()
                     if isinstance(data, bytes):
@@ -186,11 +189,13 @@ class AdjustmentMixin(AdjustmentMixinBase):
                         image.load(data)
                     if not image.isNull():
                         decoded_cache[target_index] = image
-                        while len(decoded_cache) > 48:
-                            farthest_key = max(decoded_cache.keys(), key=lambda k: abs(k - target_index))
-                            del decoded_cache[farthest_key]
-                        if hasattr(self, '_schedule_frame_predecode') and getattr(self, 'is_playing', False):
-                            self._schedule_frame_predecode(target_index)
+                        if isinstance(decoded_cache, OrderedDict):
+                            decoded_cache.move_to_end(target_index)
+                            while len(decoded_cache) > 48:
+                                decoded_cache.popitem(last=False)
+                        else:
+                            while len(decoded_cache) > 48:
+                                del decoded_cache[next(iter(decoded_cache))]
 
             if gpu_enabled:
                 if self.pixmapItem is not None:
