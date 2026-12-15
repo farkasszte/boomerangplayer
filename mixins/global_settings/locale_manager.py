@@ -422,6 +422,15 @@ class GlobalSettingsLocaleManagerMixin:
             if widget is not None:
                 widget.setToolTip(tr(key))
 
+        if hasattr(self, 'update_seek_step_tooltips'):
+            self.update_seek_step_tooltips()
+        if hasattr(self, 'seekStepLabel') and self.seekStepLabel:
+            self.seekStepLabel.setText(tr('seek_step'))
+        if hasattr(self, 'seekStepSlider') and self.seekStepSlider:
+            self.seekStepSlider.setToolTip(tr('tip_seek_step'))
+        if hasattr(self, 'seekStepSpin') and self.seekStepSpin:
+            self.seekStepSpin.setToolTip(tr('tip_seek_step'))
+
         if hasattr(self, 'chunkLabel'):
             self.chunkLabel.setText(tr('prefetch_chunk_size'))
         if hasattr(self, 'chunkCombo') and self.chunkCombo.count() >= 4:

@@ -59,7 +59,7 @@ class StyleUIMixin:
                 menu.setStyleSheet(s['MENU_STYLE'])
 
         # Playback buttons styling (seamless button group without border overlap)
-        pb_btns = ['stepBackButton', 'playBackwardButton', 'fullScreenButton', 'playButton', 'stepForwardButton']
+        pb_btns = ['seekBack5sButton', 'stepBackButton', 'playBackwardButton', 'fullScreenButton', 'playButton', 'stepForwardButton', 'seekForward5sButton']
         for i, btn_name in enumerate(pb_btns):
             if hasattr(self, btn_name):
                 btn = getattr(self, btn_name)
@@ -149,6 +149,7 @@ class StyleUIMixin:
         # Regenerate and apply controls card icons
         if hasattr(self, 'toggleSettingsButton'):
             from qfluentwidgets import FluentIcon
+            from core.icons import ThemedSvgIcon
             icons_map = {
                 'toggleSettingsButton': FluentIcon.VIDEO,
                 'toggleImageAdjustButton': FluentIcon.PHOTO,
@@ -156,8 +157,10 @@ class StyleUIMixin:
                 'toggleSubtitlePanelButton': FluentIcon.CHAT,
                 'aboutButton': FluentIcon.INFO,
                 'toggleAudioButton': FluentIcon.MUSIC,
+                'seekBack5sButton': getattr(self, 'seekBack5sIcon', None) or ThemedSvgIcon('seek_back_5.svg'),
                 'stepBackButton': FluentIcon.LEFT_ARROW,
                 'stepForwardButton': FluentIcon.RIGHT_ARROW,
+                'seekForward5sButton': getattr(self, 'seekForward5sIcon', None) or ThemedSvgIcon('seek_forward_5.svg'),
                 'fullScreenButton': FluentIcon.FULL_SCREEN,
                 'togglePlaylistButton': FluentIcon.MENU,
                 'toggleDrawingButton': FluentIcon.EDIT,

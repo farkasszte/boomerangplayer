@@ -2,7 +2,7 @@
 
 import logging
 
-VERSION = "5.4"
+VERSION = "5.5"
 logger = logging.getLogger("BoomerangPlayer")
 
 from core.paths import (  # noqa: E402, F401

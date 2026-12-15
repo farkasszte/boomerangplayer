@@ -27,7 +27,9 @@ class ShortcutUIMixin:
             'act_full_screen': self.toggle_full_screen,
             'reset_zoom': self.reset_zoom,
             'sub_delay_minus': lambda: self.adjust_subtitle_delay(-100) if hasattr(self, 'adjust_subtitle_delay') else None,
-            'sub_delay_plus': lambda: self.adjust_subtitle_delay(100) if hasattr(self, 'adjust_subtitle_delay') else None
+            'sub_delay_plus': lambda: self.adjust_subtitle_delay(100) if hasattr(self, 'adjust_subtitle_delay') else None,
+            'seek_back_5s': lambda: self.seek_by_seconds(-self.get_seek_step_seconds()) if hasattr(self, 'seek_by_seconds') else None,
+            'seek_forward_5s': lambda: self.seek_by_seconds(self.get_seek_step_seconds()) if hasattr(self, 'seek_by_seconds') else None,
         }
         
         for act, slot in handled_actions.items():

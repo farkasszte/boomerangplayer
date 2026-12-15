@@ -290,6 +290,17 @@ class GlobalSettingsUiBuilderMixin:
             self.loopCountSlider.blockSignals(True)
             self.loopCountSlider.setValue(factories['advance_playlist_loop_count'])
             self.loopCountSlider.blockSignals(False)
+        default_step = factories.get('seek_step_seconds', 5)
+        if hasattr(self, 'seekStepSpin'):
+            self.seekStepSpin.blockSignals(True)
+            self.seekStepSpin.setValue(default_step)
+            self.seekStepSpin.blockSignals(False)
+        if hasattr(self, 'seekStepSlider'):
+            self.seekStepSlider.blockSignals(True)
+            self.seekStepSlider.setValue(default_step)
+            self.seekStepSlider.blockSignals(False)
+        if hasattr(self, 'update_seek_step_tooltips'):
+            self.update_seek_step_tooltips()
         if hasattr(self, 'thumbToggle'):
             self.thumbToggle.blockSignals(True)
             self.thumbToggle.setChecked(True)
@@ -433,6 +444,7 @@ class GlobalSettingsUiBuilderMixin:
         dialog_btns = getattr(self, 'dialog_shortcut_buttons', None)
         for act in [
             'play_pause', 'smart_mark', 'toggle_loop', 'next_frame', 'prev_frame',
+            'seek_back_5s', 'seek_forward_5s',
             'toggle_mute', 'act_full_screen', 'reset_zoom', 'sub_delay_minus', 'sub_delay_plus'
         ]:
             default_key = factories['shortcuts'].get(act, 0)
@@ -512,6 +524,8 @@ class GlobalSettingsUiBuilderMixin:
             ('toggle_loop',  'act_toggle_loop'),
             ('next_frame',   'act_next_frame'),
             ('prev_frame',   'act_prev_frame'),
+            ('seek_back_5s',    'act_seek_back_5s'),
+            ('seek_forward_5s', 'act_seek_forward_5s'),
             ('toggle_mute',  'act_toggle_mute'),
             ('act_full_screen', 'act_full_screen'),
             ('reset_zoom',   'act_reset_zoom'),

@@ -28,7 +28,9 @@ DEFAULT_CONFIG = {
         'act_full_screen': Qt.Key.Key_F,
         'reset_zoom': Qt.Key.Key_R,
         'sub_delay_minus': Qt.Key.Key_BracketLeft,
-        'sub_delay_plus': Qt.Key.Key_BracketRight
+        'sub_delay_plus': Qt.Key.Key_BracketRight,
+        'seek_back_5s': Qt.Key.Key_Left,
+        'seek_forward_5s': Qt.Key.Key_Right,
     },
     'palette': ['#000000', '#FFFFFF', '#FF0000', '#FFFF00', '#00FF00', '#0000FF'],
     'active_color_index': 2,  # Default to Red
@@ -64,6 +66,7 @@ DEFAULT_CONFIG = {
     'qv_value': 1,
     'dxcache_files': {},
     'prefetch_chunk_idx': 0,
+    'seek_step_seconds': 5,
     'ipc_sync_port': 28357,
     'ipc_sync_group': '239.255.43.21',
 }
@@ -148,6 +151,11 @@ def validate_config(data):
         elif k == 'ipc_sync_port':
             try:
                 validated[k] = max(1024, min(65535, int(val)))
+            except (ValueError, TypeError):
+                pass
+        elif k == 'seek_step_seconds':
+            try:
+                validated[k] = max(1, min(10, int(val)))
             except (ValueError, TypeError):
                 pass
         elif k in ('advance_playlist_loop_count', 'cache_window', 'thumbnail_size_index', 'qv_value', 'prefetch_chunk_idx'):

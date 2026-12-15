@@ -61,3 +61,11 @@ def test_validate_config_deepcopy_isolation():
     # Mutate nested lists on validated result
     validated['palette'].append('#ABCDEF')
     assert len(DEFAULT_CONFIG['palette']) == initial_palette_len
+
+
+def test_validate_config_seek_step_seconds_bounds():
+    assert validate_config({})['seek_step_seconds'] == 5
+    assert validate_config({'seek_step_seconds': 8})['seek_step_seconds'] == 8
+    assert validate_config({'seek_step_seconds': 0})['seek_step_seconds'] == 1
+    assert validate_config({'seek_step_seconds': 99})['seek_step_seconds'] == 10
+    assert validate_config({'seek_step_seconds': 'bad'})['seek_step_seconds'] == 5

@@ -3,6 +3,7 @@ from PyQt6.QtGui import QPixmap, QIcon
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QVBoxLayout, QWidget
 from qfluentwidgets import CaptionLabel, ToolButton, FluentIcon
 from components import MarkerSlider
+from core.icons import ThemedSvgIcon
 from styles import FLUENT_SLIDER_STYLE, COMPACT_BTN_STYLE, get_color_tokens
 from translations import tr
 
@@ -91,6 +92,15 @@ class ControlsCardUIMixin:
         playbackButtonsLayout = QHBoxLayout()
         playbackButtonsLayout.setSpacing(0)
 
+        self.seekBack5sIcon = ThemedSvgIcon('seek_back_5.svg')
+        self.seekForward5sIcon = ThemedSvgIcon('seek_forward_5.svg')
+
+        self.seekBack5sButton = ToolButton(self.seekBack5sIcon)
+        self.seekBack5sButton.clicked.connect(
+            lambda: self.seek_by_seconds(-self.get_seek_step_seconds())
+        )
+        self.seekBack5sButton.setFixedSize(32, 32)
+
         self.stepBackButton = ToolButton(FluentIcon.LEFT_ARROW)
         self.stepBackButton.setToolTip(tr('tip_prev_frame'))
         self.stepBackButton.clicked.connect(lambda: self.step_frame(-1))
@@ -126,11 +136,21 @@ class ControlsCardUIMixin:
         self.stepForwardButton.clicked.connect(lambda: self.step_frame(1))
         self.stepForwardButton.setFixedSize(32, 32)
 
+        self.seekForward5sButton = ToolButton(self.seekForward5sIcon)
+        self.seekForward5sButton.clicked.connect(
+            lambda: self.seek_by_seconds(self.get_seek_step_seconds())
+        )
+        self.seekForward5sButton.setFixedSize(32, 32)
+        if hasattr(self, 'update_seek_step_tooltips'):
+            self.update_seek_step_tooltips()
+
+        playbackButtonsLayout.addWidget(self.seekBack5sButton)
         playbackButtonsLayout.addWidget(self.stepBackButton)
         playbackButtonsLayout.addWidget(self.playBackwardButton)
         playbackButtonsLayout.addWidget(self.fullScreenButton)
         playbackButtonsLayout.addWidget(self.playButton)
         playbackButtonsLayout.addWidget(self.stepForwardButton)
+        playbackButtonsLayout.addWidget(self.seekForward5sButton)
 
         buttonsLayout.addStretch(1)
         buttonsLayout.addLayout(playbackButtonsLayout)

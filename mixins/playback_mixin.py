@@ -331,7 +331,128 @@ class PlaybackMixin(PlaybackMixinBase):
     # Seeking / stepping                                                   #
     # ------------------------------------------------------------------ #
 
+    def get_seek_step_seconds(self) -> int:
+        cfg = getattr(self, 'config', None) or {}
+        try:
+            return max(1, min(10, int(cfg.get('seek_step_seconds', 5))))
+        except (TypeError, ValueError):
+            return 5
+
+    def update_seek_step_tooltips(self):
+        from translations import tr
+        sec = self.get_seek_step_seconds()
+        if hasattr(self, 'seekBack5sButton') and self.seekBack5sButton is not None:
+            self.seekBack5sButton.setToolTip(tr('tip_seek_back_5s').format(sec=sec))
+        if hasattr(self, 'seekForward5sButton') and self.seekForward5sButton is not None:
+            self.seekForward5sButton.setToolTip(tr('tip_seek_forward_5s').format(sec=sec))
+
+    def _cancel_pending_seek(self):
+        timer = getattr(self, '_seek_debounce_timer', None)
+        if timer is not None and timer.isActive():
+            timer.stop()
+        self._pending_seek_index = None
+
+    def seek_by_seconds(self, delta_seconds: float, debounce_ms: int = 160):
+        """Seek forward or backward by delta_seconds with cache-safe debouncing on misses."""
+        if (not getattr(self, 'currentFilePath', None)
+                or getattr(self, 'total_frames', 0) <= 1
+                or getattr(self, 'fps', 0) <= 0):
+            return
+
+        timer = getattr(self, '_seek_debounce_timer', None)
+        if timer is not None and timer.isActive() and getattr(self, '_pending_seek_index', None) is not None:
+            base_index = self._pending_seek_index
+        else:
+            base_index = getattr(self, 'current_cache_index', 0)
+
+        delta_frames = int(round(delta_seconds * self.fps))
+        if delta_frames == 0 and delta_seconds != 0:
+            delta_frames = 1 if delta_seconds > 0 else -1
+
+        max_frame = max(0, self.total_frames - 1)
+        target = max(0, min(max_frame, base_index + delta_frames))
+
+        self.current_cache_index = target
+        self.needs_range_update = True
+
+        self.sync_progress_bar()
+        ms = int((target * 1000) / self.fps)
+        if hasattr(self, 'currentTimeLabel') and self.currentTimeLabel is not None:
+            self.currentTimeLabel.setText(format_time(ms))
+        self.update_chronometer()
+
+        if not getattr(self, '_block_broadcast', False):
+            self.broadcast_sync_event("seek", target)
+
+        is_audio = getattr(self, 'is_audio_only', False)
+        cached_dict = getattr(self, 'cached_frame_dict', {})
+        if is_audio or target in cached_dict:
+            self._cancel_pending_seek()
+            if hasattr(self, 'loadingOverlay') and self.loadingOverlay is not None:
+                self.loadingOverlay.hide()
+            self.update_pixmap_from_cache()
+            if not is_audio and hasattr(self, 'check_sliding_window'):
+                self.check_sliding_window()
+            ensure_play = bool(getattr(self, 'is_playing', False) and getattr(self, 'isForward', True))
+            if hasattr(self, '_sync_audio_to_position'):
+                self._sync_audio_to_position(ms, ensure_playing=ensure_play)
+            elif hasattr(self, 'mediaPlayer') and self.mediaPlayer is not None:
+                self.mediaPlayer.setPosition(ms)
+            return
+
+        if getattr(self, 'is_playing', False):
+            self.was_playing_before_cache_miss = True
+            self.stop_playback()
+
+        self._pending_seek_index = target
+        if hasattr(self, 'loadingOverlay') and self.loadingOverlay is not None:
+            self.loadingOverlay.show()
+
+        from PyQt6.QtCore import QCoreApplication
+        if debounce_ms <= 0 or QCoreApplication.instance() is None:
+            self._commit_pending_seek()
+            return
+
+        if timer is None:
+            timer = QTimer(self)
+            timer.setSingleShot(True)
+            timer.timeout.connect(self._commit_pending_seek)
+            self._seek_debounce_timer = timer
+        timer.start(debounce_ms)
+
+    def _commit_pending_seek(self):
+        target = getattr(self, '_pending_seek_index', None)
+        self._pending_seek_index = None
+        if target is None or not getattr(self, 'currentFilePath', None):
+            return
+
+        if hasattr(self, 'prune_distant_frames'):
+            self.prune_distant_frames(target)
+
+        if getattr(self, 'fps', 0) > 0:
+            ms = int((target * 1000) / self.fps)
+            ensure_play = bool(
+                (getattr(self, 'is_playing', False) or getattr(self, 'was_playing_before_cache_miss', False))
+                and getattr(self, 'isForward', True)
+            )
+            if hasattr(self, '_sync_audio_to_position'):
+                self._sync_audio_to_position(ms, ensure_playing=ensure_play)
+            elif hasattr(self, 'mediaPlayer') and self.mediaPlayer is not None:
+                self.mediaPlayer.setPosition(ms)
+
+        if target in getattr(self, 'cached_frame_dict', {}):
+            if hasattr(self, 'loadingOverlay') and self.loadingOverlay is not None:
+                self.loadingOverlay.hide()
+            self.update_pixmap_from_cache()
+            if getattr(self, 'was_playing_before_cache_miss', False):
+                self.was_playing_before_cache_miss = False
+                self._start_playback()
+            return
+
+        self.request_frame_extraction(target, force=True)
+
     def set_position(self, index):
+        self._cancel_pending_seek()
         self.current_cache_index = index
         self.needs_range_update = True
         self.isForward = True
@@ -545,6 +666,7 @@ class PlaybackMixin(PlaybackMixinBase):
     # ------------------------------------------------------------------ #
 
     def closeEvent(self, event):
+        self._cancel_pending_seek()
         if hasattr(self, 'config') and hasattr(self.config, 'flush'):
             self.config.flush()
 

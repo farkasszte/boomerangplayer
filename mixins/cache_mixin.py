@@ -110,6 +110,59 @@ class CacheMixin(CacheMixinBase):
         end_frame = min(max(0, self.total_frames - 1), center_frame + forward_buffer)
         return start_frame, end_frame, chunk_size
 
+    @staticmethod
+    def _select_contiguous_missing_span(missing, center_frame):
+        """Return (start_frame, count) for the contiguous missing run closest to center_frame."""
+        if not missing:
+            return 0, 0
+        runs = []
+        run_start = missing[0]
+        prev = missing[0]
+        for idx in missing[1:]:
+            if idx == prev + 1:
+                prev = idx
+            else:
+                runs.append((run_start, prev))
+                run_start = idx
+                prev = idx
+        runs.append((run_start, prev))
+
+        for s, e in runs:
+            if s <= center_frame <= e:
+                return s, e - s + 1
+
+        best_s, best_e = min(
+            runs,
+            key=lambda r: min(abs(center_frame - r[0]), abs(center_frame - r[1])),
+        )
+        return best_s, best_e - best_s + 1
+
+    def prune_distant_frames(self, center_frame):
+        """Immediately evict cached frames far from center_frame on long videos."""
+        if getattr(self, 'total_frames', 0) <= getattr(self, 'cache_window_half', 900) * 2:
+            return
+        cached_dict = getattr(self, 'cached_frame_dict', None)
+        if not cached_dict:
+            return
+        prune_threshold = int(self.cache_window_half * 1.5)
+        is_motion = getattr(self, 'is_motion_photo', False)
+        keys_to_delete = [
+            k for k in cached_dict
+            if abs(k - center_frame) > prune_threshold and (not is_motion or k != 0)
+        ]
+        for k in keys_to_delete:
+            val = cached_dict.pop(k, None)
+            if isinstance(val, str):
+                try:
+                    os.remove(val)
+                except OSError:
+                    pass
+
+        decoded_cache = getattr(self, '_decoded_image_cache', None)
+        if decoded_cache:
+            for k in [k for k in decoded_cache if abs(k - center_frame) > prune_threshold]:
+                decoded_cache.pop(k, None)
+
     def cleanup_cache(self, keep_extracted_video=False):
         if hasattr(self, 'extraction_thread') and self.extraction_thread and self.extraction_thread.isRunning():
             
@@ -201,9 +254,11 @@ class CacheMixin(CacheMixinBase):
         player_range_start = start_frame
         player_range_end = end_frame
 
-        # Narrow extraction to only missing frames
-        start_frame = missing[0]
-        num_frames = missing[-1] - missing[0] + 1
+        # Narrow extraction to the contiguous missing run around center_frame
+        if force and self.last_extracted_center != -1 and abs(center_frame - self.last_extracted_center) > self.cache_window_half:
+            self.prune_distant_frames(center_frame)
+
+        start_frame, num_frames = self._select_contiguous_missing_span(missing, center_frame)
 
         self.last_extracted_center = center_frame
 
@@ -433,6 +488,16 @@ class CacheMixin(CacheMixinBase):
             center = self.last_extracted_center
             prune_threshold = int(self.cache_window_half * 1.5)
             keys_to_delete = [k for k in new_dict if abs(k - center) > prune_threshold and (not getattr(self, 'is_motion_photo', False) or k != 0)]
+
+            max_cache_frames = max(600, int(self.cache_window_half * 2.5))
+            if len(new_dict) - len(keys_to_delete) > max_cache_frames:
+                remaining = [
+                    k for k in new_dict
+                    if k not in keys_to_delete and (not getattr(self, 'is_motion_photo', False) or k != 0)
+                ]
+                remaining.sort(key=lambda k: abs(k - center), reverse=True)
+                excess = (len(new_dict) - len(keys_to_delete)) - max_cache_frames
+                keys_to_delete.extend(remaining[:excess])
 
             for k in keys_to_delete:
                 val = new_dict[k]

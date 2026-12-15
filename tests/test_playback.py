@@ -130,3 +130,70 @@ def test_advance_frame_cache_miss_holds_position_and_requests_extraction():
     assert p.is_playing is False
     p.loadingOverlay.show.assert_called_once()
     p.request_frame_extraction.assert_called_once_with(3, force=True)
+
+
+def test_seek_by_seconds_cache_hit_preserves_backward_direction():
+    p = _DummyPlayer(total_frames=300, loop_mode=3, speed=100, fps=30.0)
+    p.currentFilePath = "movie.mp4"
+    p.isForward = False
+    p.current_cache_index = 200
+
+    p.seek_by_seconds(-5)
+    assert p.current_cache_index == 50
+    assert p.isForward is False
+    p.update_pixmap_from_cache.assert_called_once()
+    p.request_frame_extraction.assert_not_called()
+
+    # Clamp at 0
+    p.seek_by_seconds(-5)
+    assert p.current_cache_index == 0
+
+
+def test_seek_by_seconds_debounces_rapid_cache_misses():
+    import sys
+    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtCore import QObject
+    app = QApplication.instance() or QApplication(sys.argv)
+
+    class _QtDummyPlayer(QObject, PlaybackMixin):
+        pass
+
+    p = _QtDummyPlayer()
+    p.total_frames = 10000
+    p.fps = 30.0
+    p.currentFilePath = "long_movie.mp4"
+    p.cached_frame_dict = {0: b"jpg"}
+    p.current_cache_index = 0
+    p.isForward = True
+    p.is_playing = True
+    p.was_playing_before_cache_miss = False
+    p.elapsedTimer = _DummyTimer(0)
+    p.playbackTimer = _DummyTimer(0)
+    p.speedSlider = _DummyControl(100)
+    p.loopCombo = _DummyControl(0)
+    p.playButton = _DummyControl()
+    p.currentTimeLabel = _DummyControl()
+    p.loadingOverlay = MagicMock()
+    p.mediaPlayer = MagicMock()
+    p.audioOutput = MagicMock()
+    p.extraction_thread = None
+    p.update_pixmap_from_cache = MagicMock()
+    p.check_sliding_window = MagicMock()
+    p.sync_progress_bar = MagicMock()
+    p.update_chronometer = MagicMock()
+    p.update_play_icons = MagicMock()
+    p.broadcast_sync_event = MagicMock()
+    p.request_frame_extraction = MagicMock()
+    p.prune_distant_frames = MagicMock()
+
+    # 3 rapid +5s taps -> only 1 extraction at +15s (frame 450)
+    p.seek_by_seconds(5, debounce_ms=20)
+    p.seek_by_seconds(5, debounce_ms=20)
+    p.seek_by_seconds(5, debounce_ms=20)
+    assert p.current_cache_index == 450
+    p.request_frame_extraction.assert_not_called()
+
+    p._commit_pending_seek()
+    p.prune_distant_frames.assert_called_once_with(450)
+    p.request_frame_extraction.assert_called_once_with(450, force=True)
+    assert p.was_playing_before_cache_miss is True

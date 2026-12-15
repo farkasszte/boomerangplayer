@@ -98,6 +98,7 @@ class SettingsMixin(SettingsMixinBase):
         self.settingsInnerLayout.addWidget(self.playbackLabel)
 
         self._build_speed_section()
+        self._build_seek_step_section()
         self._build_zoom_section()
         self._build_cache_section()
         self._build_loop_section()
@@ -185,6 +186,52 @@ class SettingsMixin(SettingsMixinBase):
         
         self.settingsInnerLayout.addLayout(speedHeader)
         self.settingsInnerLayout.addWidget(self.speedSlider)
+
+    def _build_seek_step_section(self):
+        seekHeader = QHBoxLayout()
+        self.seekStepLabel = CaptionLabel(tr('seek_step'))
+        self.seekStepSpin = QSpinBox()
+        self.seekStepSpin.setRange(1, 10)
+        try:
+            current_step = max(1, min(10, int(self.config.get('seek_step_seconds', 5))))
+        except (TypeError, ValueError):
+            current_step = 5
+        self.seekStepSpin.setValue(current_step)
+        self.seekStepSpin.setSuffix(" s")
+        self.seekStepSpin.setFixedWidth(80)
+        self.seekStepSpin.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
+        self.seekStepSpin.setToolTip(tr('tip_seek_step'))
+
+        seekHeader.addWidget(self.seekStepLabel)
+        seekHeader.addStretch(1)
+        seekHeader.addWidget(self.seekStepSpin)
+
+        self.seekStepSlider = NoWheelSlider(Qt.Orientation.Horizontal)
+        self.seekStepSlider.setRange(1, 10)
+        self.seekStepSlider.setSingleStep(1)
+        self.seekStepSlider.setPageStep(1)
+        self.seekStepSlider.setValue(current_step)
+        self.seekStepSlider.setStyleSheet(FLUENT_SLIDER_STYLE)
+        self.seekStepSlider.setToolTip(tr('tip_seek_step'))
+
+        def update_seek_step(val):
+            step = max(1, min(10, int(val)))
+            self.seekStepSpin.blockSignals(True)
+            self.seekStepSpin.setValue(step)
+            self.seekStepSpin.blockSignals(False)
+            self.seekStepSlider.blockSignals(True)
+            self.seekStepSlider.setValue(step)
+            self.seekStepSlider.blockSignals(False)
+            self.config['seek_step_seconds'] = step
+            self.config.save()
+            if hasattr(self, 'update_seek_step_tooltips'):
+                self.update_seek_step_tooltips()
+
+        self.seekStepSlider.valueChanged.connect(update_seek_step)
+        self.seekStepSpin.valueChanged.connect(update_seek_step)
+
+        self.settingsInnerLayout.addLayout(seekHeader)
+        self.settingsInnerLayout.addWidget(self.seekStepSlider)
 
     def _build_zoom_section(self):
         zoomGroup = QVBoxLayout()

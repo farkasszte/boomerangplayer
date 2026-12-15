@@ -4,6 +4,17 @@ import logging
 import faulthandler
 import traceback
 import atexit
+
+if not getattr(sys, 'frozen', False) and os.environ.get("BOOMERANG_VENV_REEXEC") != "1":
+    _venv_py = os.path.abspath(
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), ".venv", "Scripts", "python.exe")
+    )
+    if os.path.exists(_venv_py) and os.path.normcase(os.path.abspath(sys.executable)) != os.path.normcase(_venv_py):
+        import subprocess
+        _env = os.environ.copy()
+        _env["BOOMERANG_VENV_REEXEC"] = "1"
+        sys.exit(subprocess.call([_venv_py] + sys.argv, env=_env))
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QImageReader
 from PyQt6.QtWidgets import QApplication, QMessageBox

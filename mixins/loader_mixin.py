@@ -185,6 +185,8 @@ class LoaderMixin(LoaderMixinBase):
         logger.info(f"load_video started for: {filePath}")
         was_playing = getattr(self, 'is_playing', False)
         self.stop_playback()
+        if hasattr(self, '_cancel_pending_seek'):
+            self._cancel_pending_seek()
         self._cancel_probe_thread()
         self.was_playing_before_cache_miss = was_playing
         self.frame_accumulator = 0.0

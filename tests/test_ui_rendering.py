@@ -263,6 +263,26 @@ class TestUIRendering(unittest.TestCase):
                     f"GPUPixmapItem missing from BSP scene items at zoom={z}, center=({cx},{cy})"
                 )
 
+    def test_fast_seek_buttons_and_shortcuts_registered(self):
+        self.assertTrue(hasattr(self.win, 'seekBack5sButton'))
+        self.assertTrue(hasattr(self.win, 'seekForward5sButton'))
+        self.assertIn('seek_back_5s', self.win.shortcuts)
+        self.assertIn('seek_forward_5s', self.win.shortcuts)
+        self.assertTrue(hasattr(self.win, 'seekStepSlider'))
+        self.assertTrue(hasattr(self.win, 'seekStepSpin'))
+        self.assertEqual(self.win.seekStepSlider.minimum(), 1)
+        self.assertEqual(self.win.seekStepSlider.maximum(), 10)
+
+        orig = self.win.config.get('seek_step_seconds', 5)
+        try:
+            self.win.seekStepSlider.setValue(8)
+            app.processEvents()
+            self.assertEqual(self.win.get_seek_step_seconds(), 8)
+            self.assertIn("8", self.win.seekForward5sButton.toolTip())
+        finally:
+            self.win.seekStepSlider.setValue(orig)
+            app.processEvents()
+
 
 if __name__ == '__main__':
     unittest.main()
